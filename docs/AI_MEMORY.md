@@ -597,3 +597,6 @@ Subagent 3's final compatibility pass also:
 - explicitly bases CommonJS declaration errors on `globalThis.Error` to avoid the exported `ChatJS.Error` namespace member shadowing the global type.
 
 Only a direct Node syntax check of `src/sse.cjs` and the official TypeScript 5.9.3 tarball integrity were verified in the isolated VM. Full npm install/check and node test processes exceeded the VM execution limit; the final in-process verifier was not executed. Latest push CI/CodeQL must be checked before claiming the new tests or consumer type checks passed.
+
+
+The final SSE early-break regression uses a custom async iterator with a never-settling `return()` promise, asserts the consumer's `break` completes promptly, and confirms `return()` was requested. This is committed in 03528b1c and 7758bb5e, but not yet executed due the isolated VM test-runner timeout; verify the current-main CI result before claiming it passes.
