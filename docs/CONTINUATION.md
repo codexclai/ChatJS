@@ -1204,3 +1204,16 @@ Partial evidence only: an isolated Node 22 `node --check src/sse.cjs` passed, an
 
 
 Subagent 3 added one final deterministic regression to the SSE suite: consumer early-break against a custom iterator whose `return()` promise never resolves. The test expects the consumer operation to settle promptly and confirms that `return()` was invoked. This removes an async-generator-finalizer microtask timing dependency from the earlier test. Commits: 03528b1c and 7758bb5e. The regression is committed but remains unexecuted because the isolated VM's Node test runner timed out; latest push CI still needs verification.
+
+
+## Subagent 4 handoff — Android Valdi native HTTP manager trace — 2026-11-29
+
+**IDENTITY: ChatJS Subagent 4 — Android Protocol, Networking and Testing Engineer.**
+
+Investigated the supplied ChatGPT Android 1.2026.321 XAPK, ARM64 split and `libopenai_xplat_export.so`. The trace establishes `ModuleFactoryRegistry.registerModuleFactoriesFromContext(Context)`, `StreamingHTTPClientNativeModuleFactoryImpl.onLoadModule()`, `ModuleFactoriesProvider.createModuleFactories(Object)`, and `NativeBridge.registerModuleFactoriesProvider(long,Object)`. Java `HTTPRequestManager` is abstract for ordinary requests, returns null from its default streaming method, and `HTTPRequestManager$CppProxy` delegates ordinary/streaming calls to native JNI. The ARM64 library retains Valdi/Djinni manager/factory/proxy names.
+
+Decoded ordinary request DTO: `HTTPRequest(String url, String method, Object headers, byte[] body, int priority)`. Completion methods are `onComplete(HTTPResponse)` and `onFail(String)`. Streaming signatures include response/data/complete/error/upload-ready/upload-stopped listener callbacks and handle `cancel()`, `requestBytes(int)`, `write(byte[], boolean)`. These signatures do not reveal callback state or parameter semantics. Full hashes, JNI symbols, field evidence and stopping point: [ANDROID_NATIVE_HTTP_MANAGER_TRACE.md](ANDROID_NATIVE_HTTP_MANAGER_TRACE.md).
+
+The concrete Android manager/provider, full response and streaming DTO fields, body ownership, demand units, upload boolean, callback sequencing, terminal guarantees, cancellation races and engine configuration remain unresolved. Ktor/OkHttp presence is not proof of a shared Valdi engine; OAuth Ktor remains separate. No ChatJS transport implementation was added.
+
+Verification: no local checkout was available. Current-main CI run `46174954026` on `dedf64ce046d3402c0f750f515b241b90ddfe393` fails in `scripts/test-package-consumers.cjs:162` with `SyntaxError: Unexpected token ','` before tests; CodeQL run `46174953974` passed. No local `npm run check` or archive build was run in this session. No app execution, account use, credentials, Play Integrity operation or network request occurred.

@@ -600,3 +600,12 @@ Only a direct Node syntax check of `src/sse.cjs` and the official TypeScript 5.9
 
 
 The final SSE early-break regression uses a custom async iterator with a never-settling `return()` promise, asserts the consumer's `break` completes promptly, and confirms `return()` was requested. This is committed in 03528b1c and 7758bb5e, but not yet executed due the isolated VM test-runner timeout; verify the current-main CI result before claiming it passes.
+
+
+## Subagent 4 handoff — Android native HTTP manager trace — 2026-11-29
+
+The Android Valdi HTTP investigation establishes the Java factory/provider registration surface and JNI proxy boundary, but not the concrete HTTP engine. `ModuleFactoryRegistry.registerModuleFactoriesFromContext(Context)`, `StreamingHTTPClientNativeModuleFactoryImpl.onLoadModule()`, `ModuleFactoriesProvider.createModuleFactories(Object)`, and `NativeBridge.registerModuleFactoriesProvider(long,Object)` are present. Java `HTTPRequestManager` is abstract for ordinary requests; its default streaming method returns null. `HTTPRequestManager$CppProxy` delegates both methods to native JNI. The ARM64 library exports corresponding request, completion, streaming listener/handle and module-provider JNI functions and retains Valdi/Djinni factory/proxy names. Ordinary `HTTPRequest` is `(String url, String method, Object headers, byte[] body, int priority)`; response/streaming DTO fields remain incomplete.
+
+Exact stopping point, hashes, JNI symbols and unresolved provider/engine/body/backpressure/callback/cancellation/configuration questions: `ANDROID_NATIVE_HTTP_MANAGER_TRACE.md`. Do not equate packaged OkHttp/Ktor with the Valdi engine; OAuth Ktor remains separate. No ChatJS transport was added because the real behavior is not yet traced.
+
+Current main CI run 46174954026 failed before tests on a syntax error at `scripts/test-package-consumers.cjs:162`; CodeQL 46174953974 passed. No local npm check was possible in the isolated source-inspection session. This remains a package-verification blocker.

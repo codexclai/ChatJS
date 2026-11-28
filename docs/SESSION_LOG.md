@@ -1977,3 +1977,15 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 - Verified the test fixture's source contains actual CR/LF frame delimiters (not escaped backslash text).
 - Commits: 03528b1c07b9fded7704e270db0329a64f9cca49 and 7758bb5ef65d11c819feee8012d474a18c3b7cf0.
 - Execution remains pending: the isolated remote VM repeatedly timed out on full Node tests and archive generation. No new pass result is claimed.
+
+
+## 2026-11-29 — Subagent 4: Android Valdi native HTTP manager trace
+
+- Re-read live `docs/AI_MEMORY.md` and `docs/CONTINUATION.md`, inspected current main `dedf64ce046d3402c0f750f515b241b90ddfe393`, confirmed `main` is the only branch, and reviewed the coordinator's Valdi bridge/JNI handoff and previous Subagent 4 commits.
+- Re-extracted the base APK and ARM64 split from the supplied XAPK; recomputed XAPK/base/split, Valdi module, DEX and native library hashes. Decompressed `assets/valdi_http.valdimodule` (27,524 bytes) and inspected its streaming/SSE module imports and method inventory.
+- Parsed relevant DEX class/method/field tables. Confirmed `ModuleFactoryRegistry.registerModuleFactoriesFromContext(Context)`, `StreamingHTTPClientNativeModuleFactoryImpl.onLoadModule()`, `ModuleFactoriesProvider.createModuleFactories(Object)`, `NativeBridge.registerModuleFactoriesProvider(long,Object)`, abstract `HTTPRequestManager.performRequest`, null-returning default streaming method, and CppProxy native-pointer delegation.
+- Inspected ARM64 ELF dynamic symbols and retained strings. Confirmed exact JNI exports for request dispatch, completion, stream callbacks, handle cancel/requestBytes/write, and module provider creation; found retained Valdi/Djinni factory/proxy names. The ELF is stripped and available host objdump cannot disassemble AArch64, so the concrete manager/engine remains unproven.
+- Decoded the ordinary `HTTPRequest` fields/constructor. Response DTO and streaming DTO field schemas, byte ownership, callback order, backpressure/upload semantics, cancellation races and transport options remain unresolved. Ktor/OkHttp and OAuth Ktor were kept separate from the Valdi bridge.
+- Added `docs/ANDROID_NATIVE_HTTP_MANAGER_TRACE.md` and linked it from protocol findings, open questions, TODO and continuity. No runtime code was added because the evidence does not justify a transport implementation.
+- Verification: current-main CI run `46174954026` failed at lint parsing `scripts/test-package-consumers.cjs:162` (`SyntaxError: Unexpected token ','`) before tests; CodeQL run `46174953974` passed. No local checkout was available for `npm run check`; no tests/archive build ran in this session.
+- No app install/launch, login, account, credential, AndroidKeyStore, Play Integrity, or network operation. Official package artifacts and extracted payloads remain outside Git.

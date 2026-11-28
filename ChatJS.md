@@ -388,3 +388,8 @@ The Android first-party next request builder sets three separate Ktor attributes
 ### Android package manifest evidence
 
 The supplied Android 1.2026.321 package declares a broad set of Android permissions and application components, including optional camera/microphone/location/telephony hardware features and Health Connect permissions. These are package-level declarations, not ChatJS capability claims or permission grants. ChatJS does not assume Android APIs or personal-data access; host-dependent functionality requires explicit, source-backed optional adapters and user consent. See [Android manifest findings](https://github.com/codexclai/ChatJS/blob/main/docs/ANDROID_MANIFEST_FINDINGS.md).
+
+
+## Android native HTTP transport status — 2026-11-29
+
+The supplied Android client exposes a Valdi/Djinni HTTP manager boundary backed by JNI, but the concrete Android HTTP engine and complete streaming contract have not yet been established. ChatJS does not currently implement this transport. See [the native HTTP manager trace](docs/ANDROID_NATIVE_HTTP_MANAGER_TRACE.md) for verified DEX/native symbols, request DTO evidence, unresolved callback/backpressure/cancellation semantics, and the implementation boundary.
