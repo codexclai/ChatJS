@@ -345,3 +345,12 @@ The credential refresh flow reaches `AuthApiImpl` `Lxb8`. `Lxb8.g` uses `https:/
 ## Android OAuth refresh result wrapper and failure boundary — 2026-11-26
 
 `Lxb8.g` returns `Ljb8` with the `La1p0` result, sent refresh `iat`, and optional response Date (epoch seconds). `Lz0p0` success contains `Llkq0`, converted by `Ljn8.a`/`Ly4b1.h` into `Lvg8`. An HTTP error response is `Lu0p0` with `Ly0p0`; status, throwable API error and HTTP `Date` are inspected and the timestamp is parsed into the wrapper. Generic transport/serialization errors follow `Lw0p0`/`Lu0p0` without a usable Date and do not qualify for the `Lxb8.j` skew correction. Full non-success status/error/cancellation mapping and all retry ceilings remain open; diagnostic request/CF-Ray identifiers are not reproduced.
+
+
+## Android LoginAuth remaining explicit payloads and response fallback — 2026-11-28 — Subagent 2
+
+The private LoginAuth response decoder now covers all 15 explicit Lam8 response labels and the exact 21 remaining Lvl8 enum labels handled by the Lmiy serializer fallback. The six payloads added in this slice are lookup_key_authentication, push_auth_verification, mfa_challenge, mfa_enroll, token_response and error. The MFA factor list is the generated polymorphic List<Lbi8> with discriminator factor_type and five explicit model branches plus its actual default serializer. Exact nullability and nested DTO fields are recorded in ANDROID_CLIENT_PROTOCOL_FINDINGS.md.
+
+The repository result path is also better bounded: the Luub1 failure predicate only accepts Lzub1 with status 400–499 and code account_deactivated. Separately, account_deactivated metadata on a typed Lyl8 success triggers La0d1.g saved-account cleanup; failure of that delegated cleanup is logged. These are source findings, not runtime ChatJS features.
+
+No credential submission, passkey/MFA ceremony, auth transport, token persistence, account mutation, AndroidKeyStore, Play Integrity or network behavior is implemented.
