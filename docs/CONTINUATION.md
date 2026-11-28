@@ -1240,3 +1240,6 @@ Next: complete the dictation event serializers/codec negotiation, VoiceModeServi
 
 
 Subagent 1 additionally confirmed the separate native DictationService contract: createSession with DictationOptions/DictationObserver, optional audio-level and speaking-challenge capability queries, and DictationSession start/stop/cancel/dispose plus transcript/recording/error callbacks. This is not interchangeable with VoiceService mode Dictation or composer streaming dictation.
+
+
+Subagent 1 additionally located the composer RECORD_AUDIO permission gate in Le96.invokeSuspend (classes3.dex) and the CameraX CAMERA gate in Liuf.e (classes2.dex). No android.speech.SpeechRecognizer method reference was found in the ten DEX files; the traced speech recognition path is captured audio sent to the ChatGPT dictation services.

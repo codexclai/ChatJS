@@ -2007,3 +2007,6 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 
 
 - Additional verification: independently checked the native DictationService, DictationOptions, DictationObserver and DictationSession signatures; distinguished this interface from VoiceService and composer DictationStreamingClient.
+
+
+- Permission follow-up: confirmed Le96.invokeSuspend checks RECORD_AUDIO before AudioRecord preparation and Liuf.e checks CAMERA through Context.checkSelfPermission; no android.speech.SpeechRecognizer method reference was found in the ten DEX files.

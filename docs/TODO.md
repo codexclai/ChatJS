@@ -1048,3 +1048,6 @@ Never create branches or worktrees. Keep all repository work on main.
 
 
 - [x] Confirm the separate native DictationService.createSession/options/observer/session lifecycle and distinguish it from VoiceService mode Dictation and composer streaming dictation.
+
+
+- [x] Verify composer RECORD_AUDIO permission gate and CameraX CAMERA permission check at method-level; scan all DEX method references for android.speech.SpeechRecognizer (none found in the package).

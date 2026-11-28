@@ -18,6 +18,7 @@ The ten DEX files were indexed using a temporary read-only DEX class-data/method
 | Source | SHA-256 |
 |---|---|
 | classes.dex | ba3ad33e7341f5c63febca8cfe9c53697f0c58f30fcf919361c0d14f61d5f89c |
+| classes3.dex | a43eb36ac99429790d5205e9796d88752b5bf0444de7df6eec1907a114063e37 |
 | classes2.dex | aae7493e3716d33b94af3c707acfd201fe0e8bbf3a34e56ad06d0e67af0a490a |
 | classes5.dex | 5b1bc8ed9e39e21ddd48a83643bab76c97ce28ca1d04534e26d9402296aabf44 |
 | classes6.dex | 6723f9c8dbf64dc50ca5bec6a978e84b24ad99a669aa685827a5540f6675f371 |
@@ -50,7 +51,7 @@ Method path and evidence:
 1. Lx110.a in classes.dex (code offset 6,709,252) constructs the streaming client and its WebSocket request. Its string components are backend-api, dictation, v2, and stream; the resulting path is /backend-api/dictation/v2/stream. The host is supplied by client configuration; a complete absolute URL was not recovered.
 2. The request sets Sec-WebSocket-Protocol: chatgpt-dictation. The client reads the negotiated chatgpt-dictation.audio-codecs response header and fails if the server does not select an offered audio format.
 3. Lr781.a (code offset 7,710,328) creates Lx681, invokes its audio-capture start and queue setup, and owns the capture lifecycle.
-4. Lx681.l in classes6.dex (code offset 6,029,792) calls AudioRecord.getMinBufferSize, builds AudioFormat and AudioRecord, applies a preferred input device when available, registers an AudioRecordingCallback, starts recording, and checks the active recording configuration for client-side silencing. Lx681.j reads audio data; the read loop reports capture interruption/failure and stops accepting chunks after close.
+4. Le96.invokeSuspend in classes3.dex (code offset 2,162,612) checks android.permission.RECORD_AUDIO before preparing AudioRecord input. Lx681.l in classes6.dex (code offset 6,029,792) calls AudioRecord.getMinBufferSize, builds AudioFormat and AudioRecord, applies a preferred input device when available, registers an AudioRecordingCallback, starts recording, and checks the active recording configuration for client-side silencing. Lx681.j reads audio data; the read loop reports capture interruption/failure and stops accepting chunks after close.
 5. DictationStreamingClient.m (code offset 6,271,924) sends the session-start control and records sample_rate_hz, max_buffer_size_bytes, and audio_encoding as protocol fields. sendAudio(byte[]) forwards captured byte chunks. The exact serialized start-object nesting and all codec variants remain unresolved.
 6. Finishing sends audio.flush, then session.close, and waits for session.updated with status=closed. The client rejects a missing authoritative final transcript. The event handler ignores unknown event types but treats invalid protocol/server errors and premature WebSocket closure as failures.
 
@@ -169,7 +170,7 @@ FilePickerOptions has the constructor shape (List, double, double, double, FileP
 
 EmbeddedMediaPickerSession exposes getState, getViewFactory, confirm, cancel, capture, showAllPhotos, switchCamera and toggleFlash. Its state includes picker phase, selected count and camera state; camera-state strings include facing, flash mode, flash availability, camera switching and capture availability. RecentPhotoPickerSession exposes getState, select(id) and cancel. Module state strings include permission-waiting, ready, importing, completed, cancelled and failed phases.
 
-The native CameraX metadata helper Liuf.e() checks android.permission.CAMERA. First-party selfie-flow methods contain the explicit user-denial message User rejected camera permissions for the selfie flow. Camera result key strings identify Composer, Image Capabilities, ImageGen Likeness, Images Home, Image Prompt Builder and Reference Photo entrypoints. These keys establish separate camera entrypoints, not one shared camera request schema. No runtime permission prompt was invoked during this investigation.
+The native CameraX metadata helper Liuf.e() in classes2.dex (code offset 2,672,072) calls Context.checkSelfPermission(android.permission.CAMERA). First-party selfie-flow methods contain the explicit user-denial message User rejected camera permissions for the selfie flow. Camera result key strings identify Composer, Image Capabilities, ImageGen Likeness, Images Home, Image Prompt Builder and Reference Photo entrypoints. These keys establish separate camera entrypoints, not one shared camera request schema. No runtime permission prompt was invoked during this investigation.
 
 ### 3.2 Attachment draft and image preparation
 
@@ -257,3 +258,10 @@ Not performed: Android install/launch, runtime permission prompt, camera/microph
 ## 8. DictationService contract clarification — 2026-11-29
 
 The native interface was independently checked in classes2.dex: createSession(DictationOptions, DictationObserver), getSupportsAudioLevels(), and getSupportsSpeakChallenge(). The returned DictationSession exposes start, stop, cancel and dispose. DictationOptions is a three-field positional constructor (String, DictationSpeakingExerciseContext, Boolean). Observer methods are onAudioLevel, onCancelled, onDone, onError, onRecording, onSpeakChallengeProgress, onStopping and onTranscript. The speaking-challenge progress DTO is a list plus boolean. This interface is separate from VoiceService.start and from the composer streaming client path; exact DTO names/field mapping and callsite ownership remain unresolved.
+
+
+## 9. Runtime permission and speech-recognizer clarification — 2026-11-29
+
+The composer streaming-dictation preparation coroutine Le96.invokeSuspend in classes3.dex (code offset 2,162,612) checks Context.checkSelfPermission(android.permission.RECORD_AUDIO) before preparing AudioRecord input. The CameraX metadata helper Liuf.e in classes2.dex (code offset 2,672,072) checks Context.checkSelfPermission(android.permission.CAMERA). These are permission gates, not proof that this investigation obtained a grant or that ChatJS may request permissions automatically.
+
+A method-reference scan across all ten DEX files found no callsite to android.speech.SpeechRecognizer. The traced speech-input implementation is native audio capture followed by ChatGPT dictation WebSocket/batch transcription. This negative result is limited to the packaged DEX call references; it does not make claims about third-party keyboards or operating-system speech input.
