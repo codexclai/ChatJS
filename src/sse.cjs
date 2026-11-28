@@ -217,7 +217,7 @@ async function* parseServerSentEvents(source, options = {}) {
       eventType = value;
     } else if (field === 'id') {
       if (!value.includes('\0')) {
-          lastEventId = value;
+        lastEventId = value;
       }
     } else if (field === 'retry' && /^[0-9]+$/.test(value)) {
       const parsed = Number(value);
