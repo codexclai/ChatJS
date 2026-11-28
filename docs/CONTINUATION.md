@@ -1171,3 +1171,26 @@ GitHub CI run 46167902046 on f1abfba38e215bd1cbfb2c233bb4404107acc4f8 passed npm
 A generated-serializer recheck corrected one nested detail in the default Lbi8 factor subtype Lzcs0: its Lycs0 metadata object may be present, while its nested passkeyChallenge:Lucs0 is **optional and nullable**, not required. Generated serializer Lwcs0 declares the property optional and its child serializer uses the nullable adapter. When passkeyChallenge is present and non-null, Lucs0 still requires passkeyRequestOptions:JsonObject and mfaRequestId:String; reason, challengeIssuedAt, challengeExpiresAt and accessiblePasskeyCount remain optional non-null values. The decoder now preserves omitted/null passkeyChallenge, and tests explicitly cover both. The previous required-field wording in the source findings was corrected.
 
 Correction commits: 369296bc87974ad095ccf9f5a968d105926b2908 (decoder) and f1abfba38e215bd1cbfb2c233bb4404107acc4f8 (regression tests); source-document correction 265e1a34bdb6488d6c3a7859b5a21ceb9c5125fd. CI 46167902046 passed 178/178 tests, lint/docs checks, archive generation/extraction and installed CommonJS/ESM smoke tests; CodeQL 46167902038 passed. This is a schema nullability correction only; no MFA behavior changed.
+
+
+## Subagent 3 handoff — TypeScript/package compatibility and SSE reliability — 2026-11-28
+
+**IDENTITY: ChatJS Subagent 3 — Android Feature Coverage Auditor.**
+
+Reviewed live package exports/declarations, generic SSE parsing and cleanup, the static archive manifest and CI. Confirmed and corrected:
+- a named ESM `ChatJS` declaration with no matching runtime export;
+- absence of separate NodeNext CommonJS/ESM type entry points and an incomplete SSE error constructor declaration;
+- double-counting of recognized SSE field values in `maxEventBytes`;
+- unbounded waiting for `iterator.return()` during abort/parse-failure cleanup.
+
+Implemented ESM named export parity, `types/index.d.mts`, `types/index.d.cts`, conditional `exports`, strict NodeNext ESM/CJS consumer fixtures, pinned TypeScript 5.9.3 dev tooling, a package archive/export verification script, CI dependency installation and named ESM smoke coverage. The archive now includes all three declaration files and exposes its manifest for the package verification script.
+
+The SSE parser now counts each line once and requests iterator cleanup without awaiting an untrusted `return()` promise. Cancellation can settle even when a custom iterator's pending `next()` and `return()` never settle. This cannot forcibly stop a source that ignores its own cleanup contract; no further reads are requested.
+
+Targeted regression tests were added for UTF-8 byte-limit exactness, non-cooperative cancellation and cleanup-throw preservation. Existing tests cover split UTF-8, CR/LF/CRLF, empty/data-less frames, malformed source chunks, terminal partial frames, size caps, cancellation and Node/Web stream sources.
+
+Detailed record: `docs/PACKAGE_COMPATIBILITY_AUDIT.md`.
+
+**Verification is pending:** no repository checkout or online remote desktop was available to run npm locally, and a direct Git operation failed on GitHub DNS. Do not say `npm run check`, TypeScript compilation, archive build/extraction or the latest CI is green until current-main CI confirms it. Also verify CodeQL and synchronize generated project-state files after those results.
+
+Main commits for this work are recorded in `docs/SESSION_LOG.md`. No branch was created. No Android network or account operation was performed.
