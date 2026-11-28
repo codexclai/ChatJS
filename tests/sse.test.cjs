@@ -234,3 +234,68 @@ test('does not acquire a source iterator when the signal is already aborted', as
   );
   assert.equal(iteratorCreated, false);
 });
+
+
+test('counts each UTF-8 field line once at the maxEventBytes boundary', async () => {
+  const line = 'data: café';
+  const byteLength = Buffer.byteLength(line, 'utf8');
+
+  assert.deepEqual(
+    await collect(byteChunks(line + '\\n\\n'), { maxEventBytes: byteLength }),
+    [{ type: 'message', data: 'café', lastEventId: '' }]
+  );
+});
+
+test('abort does not wait for a non-cooperative pending read or iterator.return()', {
+  timeout: 1500
+}, async () => {
+  const controller = new AbortController();
+  let returnCalled = false;
+
+  const source = {
+    [Symbol.asyncIterator]() {
+      return {
+        next() {
+          return new Promise(() => {});
+        },
+        return() {
+          returnCalled = true;
+          return new Promise(() => {});
+        }
+      };
+    }
+  };
+
+  const pending = collect(source, { signal: controller.signal });
+  await new Promise((resolve) => setImmediate(resolve));
+  controller.abort();
+
+  await assert.rejects(
+    pending,
+    (error) => error instanceof ServerSentEventError && error.code === 'CHATJS_SSE_ABORTED'
+  );
+  assert.equal(returnCalled, true);
+});
+
+test('a failing iterator.return() does not replace the original parse error', async () => {
+  let returnCalled = false;
+  const source = {
+    [Symbol.asyncIterator]() {
+      return {
+        async next() {
+          return { value: 'not bytes', done: false };
+        },
+        return() {
+          returnCalled = true;
+          throw new Error('cleanup failed');
+        }
+      };
+    }
+  };
+
+  await assert.rejects(
+    collect(source),
+    (error) => error instanceof ServerSentEventError && error.code === 'CHATJS_SSE_INVALID_CHUNK'
+  );
+  assert.equal(returnCalled, true);
+});
