@@ -925,6 +925,14 @@ test('MFA factor schemas enforce subtype-specific required, nullable and nested 
       return true;
     });
   }
+  for (const metadata of [{}, { passkeyChallenge: null }]) {
+    const decoded = decodeAndroidLoginAuthMfaFactor({
+      factor_type: 'future_factor',
+      id: 'fallback-id',
+      metadata
+    }, 'factor');
+    assert.deepEqual(decoded.metadata, metadata);
+  }
   for (const value of [
     { factorId: null },
     { factorId: 'id', factors: {} },
