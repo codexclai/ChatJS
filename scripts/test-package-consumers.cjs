@@ -67,7 +67,7 @@ function collectSourceModules(directory, relativeDirectory = 'src') {
     const relative = relativeDirectory + '/' + entry.name;
     if (entry.isDirectory()) {
       modules.push(...collectSourceModules(absolute, relative));
-    } else if (entry.isFile() && /\\.(?:cjs|mjs)$/.test(entry.name)) {
+    } else if (entry.isFile() && /\.(?:cjs|mjs)$/.test(entry.name)) {
       modules.push(relative);
     }
   }
