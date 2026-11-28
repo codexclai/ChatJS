@@ -580,3 +580,12 @@ The LoginAuth response-envelope decoder and tests passed CI run 46162580007 on c
 ### Subagent 4 bearer validation verification — 2026-11-28
 
 The private Android bearer-header policy helper now applies the source-backed token/account ID validators and rejects malformed values before header construction. It includes CRLF-injection regression coverage. Main snapshot `db92496d188790cdaaa3b151da3f9c5cabacbf68` passed CI run `46163168374` (167/167 tests, `npm run check`, archive/extraction and installed CommonJS/ESM smoke tests) and CodeQL run `46163168380`. Artifact `15270676314` and its nested 20-entry `ChatJS.tar.gz` were inspected. This remains request policy only; the actual injected Android HTTP transport, auth/session runtime, DPoP signer and integrity provider remain unimplemented.
+
+
+## Package compatibility and reliability audit — 2026-11-28
+
+Subagent 3 corrected an ESM type/runtime mismatch by exposing named `ChatJS` from `src/index.mjs`; added separate conditional NodeNext ESM `.d.mts` and CJS `.d.cts` declaration files; completed the public SSE error constructor/EventEmitter declarations; and added strict ESM/CJS consumer fixtures. TypeScript 5.9.3 is a pinned development-only dependency. The archive verifier checks exact archive manifest, all `src/**/*.cjs`/`.mjs` files, package export targets, installed CJS/ESM parity and NodeNext TypeScript compilation. CI now installs locked dev tooling before `npm run check`.
+
+Two independently identified SSE defects were fixed: field values were counted twice toward the configured event byte cap, and awaiting `iterator.return()` could hang cancellation for a non-cooperative async iterator. The parser now counts each field line once and requests cleanup without awaiting it. This makes parser cancellation prompt but cannot force a source to release resources if it ignores its own cleanup contract.
+
+Detailed findings and test coverage: `docs/PACKAGE_COMPATIBILITY_AUDIT.md`. At handoff, new CI/CodeQL results were not yet verified; do not claim this audit's new checks passed until the latest main head is confirmed green. Generic SSE is not a ChatGPT-specific stream decoder and no Android transport was added.
