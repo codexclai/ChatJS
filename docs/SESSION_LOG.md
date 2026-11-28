@@ -1944,3 +1944,17 @@ CodeQL run 46167902038 for the code-bearing MFA fallback-factor nullability corr
 ### Final documentation-head verification — 2026-11-28
 
 The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb4c486b0208b1f5c also passed GitHub CI run 46168270534 and CodeQL run 46168270512. CI executed npm run check with 178/178 repository tests passing, confirmed generated project state and Markdown links, created the 19-module ChatJS.tar.gz, extracted it, and passed installed CommonJS/ESM consumer smoke tests. CodeQL completed successfully. The only unrun check was a local npm run check in this chat shell because no local repository checkout was available.
+
+
+## 2026-11-28 — Subagent 3: TypeScript/package compatibility and SSE reliability
+
+- Re-read the project startup and Product Standard records, inspected the latest main, package scripts, public CJS/ESM entry points, TypeScript declaration, generic SSE parser/tests, archive manifest and CI workflow, and reviewed Subagent 2/4 handoffs.
+- Confirmed the ESM declaration advertised a named `ChatJS` binding that the runtime ESM file did not export. Added that named export and the format-specific declarations. The previous declaration also omitted the supported `ServerSentEventError(message, {code,cause})` constructor and only partially represented the EventEmitter API.
+- Added ESM `.d.mts` and CJS `.d.cts` declarations, conditional package type exports, and strict NodeNext consumer fixtures for ESM named/default imports and CommonJS `import = require`.
+- Added TypeScript 5.9.3 as a pinned dev-only dependency, a minimal lockfile, a package archive verifier and a `test:package` step in `npm run check`. CI now installs locked dev tooling and checks named ESM export identity.
+- Confirmed and fixed two SSE defects: recognized field values were counted twice in `maxEventBytes`; and the parser awaited `iterator.return()` indefinitely after a cancellation/parse failure when a source did not cooperate. It now counts each field line once and requests cleanup without awaiting an untrusted return promise.
+- Added three targeted SSE regression tests: an exact multibyte UTF-8 byte-limit boundary, a permanently pending next/return iterator aborted promptly, and a synchronous iterator cleanup throw preserving the parse error. Existing coverage already exercises split UTF-8, BOM, CR/LF/split CRLF, comments/unknown fields, empty/data-less events, invalid retry/ID, incomplete terminal frame, size caps, cancellation and standard Node/Web streams.
+- Created `docs/PACKAGE_COMPATIBILITY_AUDIT.md` to separate confirmed defects, test coverage and remaining verification boundaries.
+- Commits on main include 5e6ee29, 3653342, 08375b9, de59640, b382e2b, 9e33d20, c83833b, cb1af62, 8c84359, cd8b34b, 9493b8e, 802dd18, 3c7f84b, 25cc115, 8db620f, f1a108c, 57f3c74, a9671e9 and aad4217.
+- Verification boundary: this environment had no local checkout and both registered Desktop Commander devices were offline; a direct Git transport attempt failed because github.com DNS was unavailable. No local `npm ci`, `npm run check`, TypeScript compile, or actual archive build/extraction ran in this session. CI is configured to run the new checks; its current-main result must be checked before claiming success.
+- No AI service request, Android account/session, credential, private key or app runtime was used. Generic SSE remains distinct from ChatGPT-specific event streaming.
