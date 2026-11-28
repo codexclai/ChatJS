@@ -2640,3 +2640,138 @@ The follow-up DEX pass disassembled the relevant class-data and method bodies, r
 Relevant exact hashes (recomputed from the supplied bundle): classes.dex \`ba3ad33e7341f5c63febca8cfe9c53697f0c58f30fcf919361c0d14f61d5f89c\`; classes2.dex \`aae7493e3716d33b94af3c707acfd201fe0e8bbf3a34e56ad06d0e67af0a490a\`; classes8.dex \`e678fd49b6bb24c674ce2f775bfb4c9c1bc2d2040cc7f280fa99800b77c35897\`; ARM64 \`libopenai_xplat_export.so\` \`938cee4f9e128d5a5ae72b15903242482d4a825b6cf68d6718be40aeb6fc965a\`.
 
 **Boundary correction:** the DEX proxy and JNI exports prove only the native bridge. They do not prove whether the native implementation uses OkHttp, another Java HTTP stack, a custom native engine, or a combination. No ChatJS network transport should be written from this evidence alone.
+
+
+## Android LoginAuth remaining explicit response payloads, MFA factor union and fallback — 2026-11-28 — Subagent 2
+
+### Typed response and serializer dispatch boundary
+
+The successful response from Lu0c.m is consumed as the Lyl8 sealed response by Lk6p0.invokeSuspend. Lam8.b(String) dispatches the 15 explicit wire labels to the concrete variants below. Static source mapping in the earlier response-union section is now accompanied by validators for all 15 explicit branches. The response type, its branch-specific payload, and the root errors:Lql8? remain separate values.
+
+| Wire type | Response subtype | Payload DTO | Generated payload serializer |
+| --- | --- | --- | --- |
+| lookup_key_authentication | Lfvk0 | Levk0 | Lcvk0 |
+| push_auth_verification | Lprx0 | Lorx0 | Lmrx0 |
+| mfa_challenge | Lhcn0 | Lgcn0 | Lecn0 |
+| mfa_enroll | Lvcn0 | Lucn0 | Lscn0 |
+| token_response | Lfpa1 | Lbpa1 | Lzoa1 |
+| error | Lgu60 | Lfu60 | Ldu60 |
+
+### lookup_key_authentication
+
+Levk0 (Lcvk0) has two properties, with different nullability:
+- errors:Lql8 is required and non-null.
+- deviceKeyChallenge:Lqk00? is optional and nullable.
+
+The nested Lqk00 (Llk00) has required, non-null type:String, purpose:String, and data:Lpk00. Lpk00 (Lnk00) has six required, non-null fields: challengeId:String, challenge:String, purpose:String, issuedAt:Long, expiresAt:Long, and signature:String. The nested errors member is not the root response error member.
+
+This DTO is the already-traced LoginAuth DEVICE_KEY challenge input. It is connected to Lqk00.a(), Lsk00.a and the signed Livk0 next-step request body. The Node.js decoder only validates these structures; it does not sign a challenge, access AndroidKeyStore, or submit a request.
+
+### push_auth_verification
+
+Lorx0 (Lmrx0) has 11 optional properties. The generated child serializers establish the nullable/non-null split:
+
+| JSON property | Type | Presence and nullability |
+| --- | --- | --- |
+| mfaRequestId | String | Optional, nullable |
+| challengeMode | String | Optional, nullable |
+| matchNumber | String | Optional, nullable |
+| status | String | Optional, nullable |
+| canUseEmailFallback | Boolean | Optional, non-null |
+| errors | Lql8 | Optional, nullable |
+| waitingForDevice | Boolean | Optional, non-null |
+| pushAuthAttemptId | String | Optional, nullable |
+| factorId | String | Optional, nullable |
+| waitExpiresAt | Double | Optional, nullable |
+| expiresAt | Double | Optional, nullable |
+
+No push notification polling, approval, fallback action, timeout handling, or authentication transition is inferred or implemented from this response DTO.
+
+### mfa_challenge and mfa_enroll
+
+The two payloads share the same generated field contract, but are distinct response subtypes and serializers:
+- mfa_challenge: Lhcn0 → Lgcn0 → Lecn0.
+- mfa_enroll: Lvcn0 → Lucn0 → Lscn0.
+
+Both payloads contain:
+- factorId:String: required, non-null.
+- factors:List<Lbi8>?: optional, nullable.
+- errors:Lql8?: optional, nullable.
+
+The list uses the generated polymorphic serializer Lbi8.e; its discriminator key is exactly factor_type. The five explicit serializer branches in Lbi8.b(String) and its actual default branch are:
+
+| factor_type | Model | Serializer | Model properties |
+| --- | --- | --- | --- |
+| recovery_code | Lsmy0 | Lnmy0 | id:String required; metadata:Lrmy0? optional nullable; factorType:String optional non-null |
+| email | La060 | Lvz50 | id:String required; metadata:Lzz50 required non-null; factorType:String optional non-null |
+| totp | Lf2b1 | Ld2b1 | id:String required; factorType:String optional non-null |
+| sms | Luo61 | Lpo61 | id:String required; metadata:Lto61? optional nullable; factorType:String optional non-null |
+| passkey | Lqec1 | Loec1 | id:String required; factorType:String required non-null |
+| default (other discriminator) | Lzcs0 | Lrcs0 | id:String required; metadata:Lycs0? optional nullable; factorType:String optional non-null |
+
+The serialized discriminator factor_type and the separate model property factorType are not interchangeable. The decoder validates both where present/required and does not treat the model property as an enum.
+
+Nested metadata and challenge contracts:
+- Recovery-code metadata Lrmy0 (Lpmy0) has required nullable secret:String?.
+- Email metadata Lzz50 (Lxz50) has required non-null email:String.
+- SMS metadata Lto61 (Lro61) has required non-null phoneNumber:String, and optional non-null verifiedChannels:List<String>.
+- The default factor metadata Lycs0 (Lwcs0) has required non-null passkeyChallenge:Lucs0.
+- Lucs0 (Lscs0) has required non-null passkeyRequestOptions:JsonObject and mfaRequestId:String; optional non-null reason:String, challengeIssuedAt:Long, challengeExpiresAt:Long, and accessiblePasskeyCount:Int.
+
+The fallback factor branch is a real serializer default in the DEX dispatcher; this differs from the response-union Lmiy fallback described below. It is not a reason to accept arbitrary, malformed objects: required id, and required nested members when metadata is present, are still validated. No factor challenge is executed, selected, approved, enrolled or submitted.
+
+### token_response
+
+Lfpa1 carries Lbpa1; its generated payload serializer Lzoa1 has one required, non-null tokenResponse:Lepa1 property. The nested Lepa1 model (Lcpa1) has:
+
+| JSON property | Type | Presence and nullability |
+| --- | --- | --- |
+| accessToken | String | Required, non-null |
+| idToken | String | Required, non-null |
+| refreshToken | String | Optional, nullable |
+| expiresIn | Int | Optional, nullable |
+| tokenType | String | Optional, nullable |
+| scope | String | Optional, nullable |
+| earliestRefreshAt | Long | Optional, nullable |
+
+The validator uses finite integer/precision-safe checks for numeric members rather than silently rounding fractional or unsafe JavaScript numbers. It does not validate token claims, persist credentials, refresh tokens, or establish an authenticated session.
+
+### error
+
+Lgu60 contains Lfu60, whose generated serializer Ldu60 declares four optional nullable properties:
+- title:String?
+- description:String?
+- action:Ljh8?
+- errors:Lql8?
+
+The action enum serializer Ljh8 has exactly three wire values: restart, exit, and webflow. This is a branch-specific payload error, distinct from the common root response errors:Lql8? and from a transport/service-level Luub1 failure. The decoder only validates the serialized DTO.
+
+### The final Lmiy response serializer branch
+
+The 15 explicit Lam8.b(String) cases are followed by the actual Liiy.serializer() branch, which resolves to Lhiy, the serializer for Lmiy. This is not a generic pass-through for arbitrary unknown strings. The Lvl8 enum class initializes 36 exact serial names. The 15 explicit response labels are listed above; the remaining 21 names mapped to this fallback are:
+
+login_or_signup_start, login_start, create_account_start, identity_verification, reset_password_start, reset_password_new_password, reset_password_success, social_token_exchange, start_web_flow, end, legacy_finish_onboarding, add_email, apple_intelligence_start, create_account_later, create_account_later_queued, email_otp_send, phone_otp_send, sign_in_with_chatgpt_consent, sign_in_with_chatgpt_org, sso, and unknown.
+
+Lmiy (Lhiy) serializes the common type field as required, non-null Lvl8; its payload:Lliy? is optional and nullable, and root errors:Lql8? is optional and nullable. The fallback payload Lliy (Ljiy) contains optional nullable errors:Lql8?. The ChatJS response decoder now accepts only these 21 remaining enum values for the fallback, rejects strings outside the source-defined 36-value enum, and allows the fallback payload to be omitted or explicitly null. The 15 explicit response variants still require their generated non-null object payloads.
+
+### Luub1 classification and La0d1.g cleanup
+
+The Lk6p0.invokeSuspend → Lu0c.m result path has two distinct outcomes:
+- Success: Lavb1 contains the typed Lyl8 response. The onboarding repository a.i gets the root metadata list via Lyl8.a() and checks for metadata code account_deactivated.
+- Failure: Luub1 is passed to com.openai.auth.b.a(Luub1). The classifier returns true only for the specific Lzub1 subtype, with a present integer status in the inclusive 400–499 range and exact string code account_deactivated. An arbitrary Throwable, an arbitrary status, or the same code on a different subtype does not meet this predicate.
+
+On the successful typed response path, a matching account_deactivated metadata item triggers cancellation checking and then invokes La0d1.g to forget the saved account. Its delegated La0d1.f operation returns a result; when that result is Luub1, La0d1.g extracts its Throwable and logs the message “Failed to forget the saved account”. This is best-effort saved-account cleanup, not the typed Lzub1 transport-failure classifier, and its cleanup failure is logged rather than converted into a new LoginAuth response. The coroutine path explicitly checks cancellation before invoking cleanup.
+
+These are static DEX findings, not Node.js runtime behavior. No Luub1/Lzub1 exception was synthesized as production behavior, and ChatJS does not currently implement the Android account cleanup or the underlying request transport.
+
+### Private ChatJS implementation and verification
+
+The private helper in src/chatgpt/android-login-auth-response-schema.cjs now validates:
+- the six remaining explicit payloads above;
+- the polymorphic five-factor enum plus its exact generated default subtype and nested metadata;
+- the exact 21 Lmiy fallback enum labels and the optional/nullable fallback payload; and
+- the previously implemented nine explicit payloads through the common decodeAndroidLoginAuthResponse dispatcher.
+
+The focused tests/android-login-auth-response-schema.test.cjs suite now contains 43 tests. New tests cover each of the six payload families, required/optional/nullable values, all factor branches, nested passkey metadata, extension properties, malformed values and fallback payload omission/nullability. No public API or declaration changed; these helpers remain private.
+
+Evidence: supplied Android 1.2026.321 XAPK SHA-256 22923301cf5fdd01adb0334fcb98c1af9b6395cb1177926ee7b4c28295fb973d; base APK SHA-256 312b1d843d326a4c92f52e34ba394b9899d16cb23b3411c851ffeba7ebce3d3c; classes7.dex SHA-256 e6ce742a0ed16dcd24d839631066e1826edf61c55336869599671e7fc424c46e. Relevant payload and serializer classes are identified inline above. Static DEX/generated Kotlin serializer analysis only; no Android method, sign-in, MFA operation, device key, AndroidKeyStore, account, network request, credential or token was executed.
