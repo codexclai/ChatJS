@@ -171,8 +171,8 @@ test('breaking iteration requests underlying iterator cleanup without waiting fo
   const source = {
     async *[Symbol.asyncIterator]() {
       try {
-        yield Buffer.from('data: first\\n\\n');
-        yield Buffer.from('data: second\\n\\n');
+        yield Buffer.from('data: first\n\n');
+        yield Buffer.from('data: second\n\n');
       } finally {
         returned = true;
         finishCleanup();
