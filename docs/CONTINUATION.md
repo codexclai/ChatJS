@@ -1194,3 +1194,10 @@ Detailed record: `docs/PACKAGE_COMPATIBILITY_AUDIT.md`.
 **Verification is pending:** no repository checkout or online remote desktop was available to run npm locally, and a direct Git operation failed on GitHub DNS. Do not say `npm run check`, TypeScript compilation, archive build/extraction or the latest CI is green until current-main CI confirms it. Also verify CodeQL and synchronize generated project-state files after those results.
 
 Main commits for this work are recorded in `docs/SESSION_LOG.md`. No branch was created. No Android network or account operation was performed.
+
+
+### Subagent 3 final test-quality update — 2026-11-28
+
+The package verifier now invokes the TypeScript compiler API directly and imports the temporary ESM consumer in-process rather than spawning child processes. The CJS declaration error classes now extend `globalThis.Error` to avoid the namespace's exported `Error` alias shadowing the built-in. The SSE early-break test now asserts non-blocking parser return and separately observes eventual source finalization.
+
+Partial evidence only: an isolated Node 22 `node --check src/sse.cjs` passed, and the official TypeScript 5.9.3 tarball's SHA-512 matched the package-lock integrity; the unpacked compiler identified itself as 5.9.3. Full npm install/check and Node test runs exceeded the remote VM's execution limits without a result. The latest package-verifier changes have not been executed. GitHub status and the available PR-only workflow-run query did not show the push CI result. The next coordinator must check actual current-main CI/CodeQL, not infer success from commits or a previous green run.
