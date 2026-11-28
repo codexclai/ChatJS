@@ -1958,3 +1958,14 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 - Commits on main include 5e6ee29, 3653342, 08375b9, de59640, b382e2b, 9e33d20, c83833b, cb1af62, 8c84359, cd8b34b, 9493b8e, 802dd18, 3c7f84b, 25cc115, 8db620f, f1a108c, 57f3c74, a9671e9 and aad4217.
 - Verification boundary: this environment had no local checkout and both registered Desktop Commander devices were offline; a direct Git transport attempt failed because github.com DNS was unavailable. No local `npm ci`, `npm run check`, TypeScript compile, or actual archive build/extraction ran in this session. CI is configured to run the new checks; its current-main result must be checked before claiming success.
 - No AI service request, Android account/session, credential, private key or app runtime was used. Generic SSE remains distinct from ChatGPT-specific event streaming.
+
+
+## 2026-11-28 — Subagent 3 follow-up: verifier hardening and final verification boundary
+
+- Replaced child-process-based TypeScript compilation and ESM smoke testing in `scripts/test-package-consumers.cjs` with the TypeScript compiler API and an in-process dynamic ESM consumer import. This keeps test dependencies development-only and avoids a shell dependency in the package verifier.
+- Corrected the existing early-consumer-break SSE test: cleanup is requested synchronously, but an async generator's `finally` can complete after the parser returns. The test now asserts the parser does not await source cleanup, then waits for the source finalizer separately with a bounded test timeout.
+- Fixed the CommonJS declaration namespace's `Error` name collision by declaring custom error classes as extending `globalThis.Error`.
+- Latest follow-up commits include 9c408059, 21f53ec, c0c3a31, dbdfb02 and 6298472. Main remains the only branch.
+- Additional verification attempt: downloaded current `main` snapshot in an isolated Node 22 VM; `node --check src/sse.cjs` passed on the source implementation. Retrieved TypeScript 5.9.3 directly from the npm registry and verified its SHA-512 against the committed lockfile; unpacked compiler reported `Version 5.9.3`.
+- The full `npm ci`, `npm run check`, and focused/full `node --test` attempts did not return completion results under the remote VM's execution limits. The in-process package verifier update post-dates the earlier snapshot used for the direct SSE syntax check and has not yet been executed. GitHub combined status exposed no latest push check result; the installed workflow-runs wrapper filters to PR runs only.
+- Therefore, no passing unit-test count, TypeScript compile, package archive verification, or current CI/CodeQL success is claimed. Coordinator should inspect the latest push-triggered CI on `main` and resolve any failure before closing this quality gate.
