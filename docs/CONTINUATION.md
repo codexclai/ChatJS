@@ -1254,3 +1254,10 @@ Ordinary `Lvqy` path: redirects off, 30s connect/read timeouts, request body byt
 Remaining: stripped C++ factory internals; exact `Lg881` upload write/re-credit and `onUploadStopped()`; terminal/cancel races; ordinary response InputStream close; Android platform URLConnection internals. Detailed evidence and hashes: [ANDROID_NATIVE_HTTP_MANAGER_TRACE.md](ANDROID_NATIVE_HTTP_MANAGER_TRACE.md).
 
 Verification: main `01606873ea071b1cad3b7202bc0b6c252a53b208` CI run `46201103464` and CodeQL run `46201103398` passed. CI reports 181/181 tests, archive with 21 module files, CommonJS/ESM parity and NodeNext TypeScript consumer checks (TypeScript 5.9.3). CI artifact ZIP SHA-256 `61e531f8930f2da2dbfff1a4de1c3340ca3aab44c2be55298343e6d7be9f0c40`; contained `ChatJS.tar.gz` SHA-256 `356e742b05e2b878fec665548e5e837d1cdc1e6ed4bbc04bb7aa5b52e55d980b`. No local checkout was available for a local npm command; no app install, login, credentials, or network request was used.
+
+
+## Superseding handoff — Subagent 4 — 2026-11-29
+
+This handoff supersedes the earlier JNI-only stopping point: the Android app-level transport is now identified as java.net.HttpURLConnection for ordinary NativeHTTPClient, the Java NativeStreamingHTTPClient module and the separate HTTPRequestManager streaming handle. Runtime injection is traced from Android application Context and ModuleFactoryRegistry through Lbqd1/Luhs to native NativeBridge.setRuntimeManagerRequestManager. Ordinary requests use 30-second connect/read timeouts and disable redirects. NativeStreamingHTTPClient uses a cached thread pool, full byte-array upload and 8192-byte response callbacks. HTTPRequestManager streaming uses byte-count download demand and 65,536-byte upload credit. OAuth Ktor remains separate.
+
+Remaining: stripped C++ HTTPRequestManagerModuleFactory lookup; HTTPRequestManager stream upload OutputStream writer/re-credit and onUploadStopped; terminal/cancellation races; ordinary response InputStream close; Android platform URLConnection internals. No ChatJS transport was added. Detailed DEX/JNI evidence and hashes are in docs/ANDROID_NATIVE_HTTP_MANAGER_TRACE.md.

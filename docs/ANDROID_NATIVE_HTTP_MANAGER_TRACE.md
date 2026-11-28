@@ -106,7 +106,7 @@ The native string table retains these C++ type names:
 - `snap::valdi_core::ModuleFactoriesProvider`;
 - Valdi streaming handle/listener and completion wrapper types.
 
-This is consistent with a Valdi C++ manager/factory and Djinni Java-proxy boundary. It does not identify the concrete Android network engine. The library is stripped; internal C++ implementation symbols/source are not available in the inspected artifact. The available host `objdump` also lacks AArch64 disassembly support, so no machine-code call graph beyond the exported JNI symbol table is claimed.
+The native library alone does not identify the concrete engine: its internal C++ implementation is stripped, and the available host `objdump` lacks AArch64 disassembly support. The expanded DEX trace below independently identifies the app-level Java transport as `HttpURLConnection` and traces the Java manager injection path. No C++ machine-code call graph or internal factory implementation is claimed.
 
 ## C. Request/response contract evidence
 
@@ -132,7 +132,7 @@ The byte-array type establishes that the manager boundary accepts already-materi
 
 ### Completion and response
 
-`HTTPRequestManagerCompletion` declares `onComplete(HTTPResponse)` and `onFail(String)`. The DEX includes a `HTTPResponse{statusCode=` toString prefix and a reference to the `HTTPResponse` type, but this inspection did not recover a complete response DTO field definition. Response-body type/ownership, response headers, status normalization, redirect exposure, and mapping between native errors and `onFail(String)` remain unresolved. A status-code string is not a complete response schema.
+`HTTPRequestManagerCompletion` declares `onComplete(HTTPResponse)` and `onFail(String)`. The initial interface-only pass did not recover the response fields; the expanded DEX trace below resolves `HTTPResponse` as `statusCode:int`, `headers:Object`, and `body:byte[]`, and traces the concrete ordinary response conversion.
 
 ### Streaming request/response
 
@@ -145,11 +145,11 @@ performStreamingRequest(HTTPStreamingRequest, HTTPStreamingRequestListener)
 
 The listener surface is `onResponse(HTTPStreamingResponse)`, `onData(byte[])`, `onComplete()`, `onError(String)`, `onUploadReady(int)`, and `onUploadStopped()`. The handle surface is `cancel()`, `requestBytes(int)`, and `write(byte[], boolean)`.
 
-The inspected DEX references `HTTPStreamingRequest` and `HTTPStreamingResponse` in these signatures, but the complete field-level DTO contracts were not recovered. The `NativeStreamingHTTPRequest` marshalling interface exposes `cancel()` and `pushToMarshaller(ValdiMarshaller)`; that interface alone does not supply the missing manager request/response schemas.
+The initial pass recovered only the streaming method signatures. The expanded DEX trace below resolves the `HTTPStreamingRequest`, `HTTPStreamingResponse` and `HTTPHeader` field schemas and distinguishes the manager streaming-handle path from the separate `NativeStreamingHTTPClient` module.
 
 ## D. Streaming, upload, cancellation and callback semantics
 
-Only method existence and Java/JNI signatures are verified. The following semantics remain **unknown**, not implied by method names:
+The initial JNI-only pass could not infer these semantics from names alone. The expanded DEX trace below resolves byte-credit download demand, initial upload credit, the `end` marker and callback paths; the remaining edge cases are listed in the updated stopping point.
 
 - whether `requestBytes(int)` is a byte-credit count, read-size hint, cumulative offset, or another demand signal;
 - whether demand is one-shot or replenishable, and how it couples to `onData(byte[])`;
@@ -170,15 +170,17 @@ The exported JNI methods prove cross-language call points, not their state machi
 
 The Android package contains Ktor and OkHttp-related classes, including `OkHttpEngineContainer` and `createOkHttpClient(HttpTimeoutConfig)`. The OAuth refresh path separately uses an injected Ktor `HttpClient`, as documented in the DPoP/OAuth findings.
 
-No evidence in this trace links that Ktor instance or engine to the Valdi `HTTPRequestManagerModuleFactory` or `NativeHTTPClient` module. It is therefore **not established** that Valdi uses OkHttp, Cronet, `HttpURLConnection`, Ktor, or a custom native engine.
+The expanded DEX trace below shows the app-level Valdi request paths call `URL.openConnection()` and `HttpURLConnection`. No direct app-level `OkHttpClient` or Ktor `HttpClient` call was found in those methods. Android's platform implementation behind `HttpURLConnection` may vary by OS; this does not prove a direct application OkHttp integration. The OAuth Ktor client remains separate.
 
-No source evidence was recovered for Valdi manager redirect policy, TLS trust/pinning, proxy configuration, connect/read/write/call timeouts, connection pooling, DNS behavior, response-body closure, or retry policy.
+The expanded DEX trace below resolves redirects as disabled on the three app-level paths, 30-second connect/read timeouts on ordinary requests, and no explicit timeout setters on the two streaming paths. No custom TLS, proxy or connection-pool configuration was found. Remaining body-close and platform-default caveats are recorded below.
 
 ## Stopping point and next evidence needed
 
-The trace stops where Valdi JS imports native HTTP capability modules; Java exposes factory/provider registration and a streaming module factory; Java `HTTPRequestManager` is bridged through `HTTPRequestManager$CppProxy`; ARM64 JNI exports forward manager and callback operations; and the native binary retains Valdi/Djinni type names but is stripped before the concrete platform engine can be identified.
+The initial native-only trace stopped at the JNI/factory boundary. The expanded DEX trace below advances through application Context registration, the `Luhs` scheme router, native runtime-manager injection, ordinary `Lvqy` requests and the Java `NativeStreamingHTTPClient` module. The C++ factory's internal lookup remains hidden by stripping.
 
-To close the trace, obtain at least one of:
+To finish the remaining native boundary, obtain a matching unstripped library/debug symbols or Valdi native source/build resolving `HTTPRequestManagerModuleFactory` and its lookup of the manager supplied by `NativeBridge.setRuntimeManagerRequestManager`. Continue with the unresolved streaming upload writer/re-credit path, `onUploadStopped`, terminal/cancellation races and ordinary response InputStream close. The Java DTOs, app-level engine and primary runtime injection are now traced.
+
+Historical evidence requests from the initial JNI-only pass (superseded):
 
 - a matching unstripped native library or usable native debug symbols/source map for this exact app build;
 - a matching Valdi native source/build resolving `HTTPRequestManagerModuleFactory` and `NativeHTTPRequestManager`;
@@ -195,6 +197,30 @@ Static package inspection only: no app install/launch, login, account, credentia
 
 The repository had no local checkout in this session, and shell Git access previously failed because GitHub DNS was unavailable. Current-main CI run `46174954026` on `dedf64ce046d3402c0f750f515b241b90ddfe393` is **failing before tests**: `scripts/test-package-consumers.cjs:162` has `SyntaxError: Unexpected token ','` during lint syntax-check. Paired CodeQL run `46174953974` passed. This is a current-main verification blocker outside this native-transport documentation change; do not treat project check as green until repaired and rerun.
 
+
+
+### ELF JNI symbol addresses
+
+The following exported JNI symbols and sizes were verified with `readelf -Ws` against the exact ARM64 ELF above. Values are ELF virtual addresses in hexadecimal, not file offsets.
+
+| JNI entry point (suffix abbreviated) | Value | Size |
+| --- | ---: | ---: |
+| `HTTPRequestManager$CppProxy.native_performRequest` | `0x77a824` | 500 |
+| `HTTPRequestManager$CppProxy.native_performStreamingRequest` | `0x77aa88` | 560 |
+| `HTTPRequestManagerCompletion$CppProxy.native_onComplete` | `0x77ad7c` | 416 |
+| `HTTPRequestManagerCompletion$CppProxy.native_onFail` | `0x77af1c` | 40 |
+| `HTTPStreamingRequestHandle$CppProxy.native_cancel` | `0x77b450` | 8 |
+| `HTTPStreamingRequestHandle$CppProxy.native_requestBytes` | `0x77b400` | 20 |
+| `HTTPStreamingRequestHandle$CppProxy.native_write` | `0x77b414` | 60 |
+| `HTTPStreamingRequestListener$CppProxy.native_onResponse` | `0x77b478` | 408 |
+| `HTTPStreamingRequestListener$CppProxy.native_onData` | `0x77b610` | 52 |
+| `HTTPStreamingRequestListener$CppProxy.native_onUploadReady` | `0x77b644` | 12 |
+| `HTTPStreamingRequestListener$CppProxy.native_onUploadStopped` | `0x77b650` | 8 |
+| `HTTPStreamingRequestListener$CppProxy.native_onComplete` | `0x77b658` | 8 |
+| `HTTPStreamingRequestListener$CppProxy.native_onError` | `0x77b660` | 36 |
+| `ModuleFactoriesProvider$CppProxy.native_createModuleFactories` | `0x77bd84` | 292 |
+
+`NativeBridge.setRuntimeManagerRequestManager(long,Object)` and `NativeBridge.registerModuleFactoriesProvider(long,Object)` are declared native in DEX and their names are retained in the ELF string table, but no corresponding exported JNI symbol was found in the dynamic symbol table. Their internal registration/dispatch path is therefore not claimed as an exported-symbol call graph.
 
 ## Expanded trace — concrete manager, module factories and Java transport
 

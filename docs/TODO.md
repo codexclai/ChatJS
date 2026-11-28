@@ -988,9 +988,9 @@ Never create branches or worktrees. Keep all repository work on main.
 
 - [x] Identify the packaged Valdi HTTP module boundary: HTTPClient imports NativeHTTPClient; StreamingHTTPClient imports NativeStreamingHTTPClient; the authenticated session module imports Valdi's HTTP client.
 - [x] Recover DEX interfaces for HTTPRequestManager, completion/listener callbacks, and streaming handle operations; verify corresponding JNI exports in libopenai_xplat_export.so.
-- [ ] Trace native module registration and the concrete Android HTTPRequestManager implementation/delegate.
-- [ ] Decode request/response object schemas, body ownership, listener ordering, terminal callback rules, streaming demand, upload write semantics, cancellation, and error mapping.
-- [ ] Reconcile the Valdi native HTTP bridge with the separately packaged Ktor/OkHttp OAuth transport without assuming they are the same client.
+- [x] Trace native module registration, application Context, concrete Java HTTPRequestManager subclass/router and NativeStreamingHTTPClient module factory; identify HttpURLConnection as the app-level engine. The stripped C++ HTTPRequestManagerModuleFactory lookup remains open.
+- [x] Decode HTTPRequest/HTTPResponse and HTTPStreamingRequest/HTTPStreamingResponse fields, ordinary and NativeStreamingHTTPClient body ownership, response header mapping, requestBytes byte-credit demand, 65,536-byte upload credit, and primary response/data/terminal callback paths. The HTTPRequestManager streaming OutputStream writer/re-credit and onUploadStopped semantics remain open.
+- [x] Reconcile the Valdi HttpURLConnection paths with the separately traced OAuth Ktor client: no shared client/engine was found; do not assume Android platform URLConnection internals equal a direct OkHttpClient integration.
 - [ ] Implement and test the corresponding portable Node.js transport only after concrete transport behavior and legitimate auth/DPoP/integrity prerequisites are verified.
 
 
@@ -999,8 +999,8 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Confirm the DEX base HTTPRequestManager.performRequest method is abstract and its default performStreamingRequest implementation returns null.
 - [x] Trace HTTPRequestManager$CppProxy construction/native-reference registration and both request methods delegating to native_performRequest/native_performStreamingRequest.
 - [x] Verify matching JNI exports and native retained type names for Valdi::HTTPRequestManagerModuleFactory, snap::valdi_core::HTTPRequestManager, and Djinni NativeHTTPRequestManager::JavaProxy.
-- [ ] Trace the actual provider supplied to Valdi's NativeHTTPClient import and the concrete Android network implementation behind the native manager.
-- [ ] Resolve transport stack choice, request/response conversion, cancellation/backpressure, upload write semantics, terminal callbacks and error mapping before implementing a Node.js transport.
+- [x] Trace the app Context/provider registration, Java Luhs router and native NativeBridge.setRuntimeManagerRequestManager injection. The app-level request adapter is HttpURLConnection; the exact C++ factory's internal manager lookup remains opaque because the library is stripped.
+- [x] Resolve the ordinary request/response conversion and the NativeStreamingHTTPClient Java module implementation; trace the separate HTTPRequestManager streaming byte-credit and callback paths.
 
 
 ## 2026-11-28 — Subagent 2 final LoginAuth schema review
@@ -1056,3 +1056,6 @@ Never create branches or worktrees. Keep all repository work on main.
 ## Subagent 4 transport trace update — 2026-11-29
 
 - [ ] Close the remaining Android Valdi HTTP edge cases: recover the stripped C++ HTTPRequestManagerModuleFactory lookup, resolve the HTTPRequestManager streaming upload writer/re-credit and onUploadStopped semantics, prove terminal/cancellation race behavior, verify ordinary response-stream closure, and document OS-specific URLConnection behavior. The app-level HttpURLConnection engine and runtime injection are now traced; see ANDROID_NATIVE_HTTP_MANAGER_TRACE.md.
+
+
+- [ ] Remaining Android Valdi HTTP work: resolve the stripped C++ HTTPRequestManagerModuleFactory lookup, exact HTTPRequestManager streaming upload OutputStream writer/re-credit and onUploadStopped semantics, terminal/cancellation races, ordinary response InputStream close, and Android-version-specific URLConnection behavior. See ANDROID_NATIVE_HTTP_MANAGER_TRACE.md.
