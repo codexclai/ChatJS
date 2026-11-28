@@ -1939,3 +1939,8 @@ Correction commits: 369296bc87974ad095ccf9f5a968d105926b2908 (decoder) and f1abf
 ### Verification correction — 2026-11-28
 
 CodeQL run 46167902038 for the code-bearing MFA fallback-factor nullability correction commit f1abfba38e215bd1cbfb2c233bb4404107acc4f8 completed successfully. The CI run 46167902046 on the same code-bearing commit passed npm run check, 178/178 tests, docs/state validation, archive creation/extraction and installed ESM/CommonJS smoke tests. Subsequent changes in this follow-up were documentation/continuity/TODO/state synchronization only; their latest CI/CodeQL runs should be checked before closing.
+
+
+### Final documentation-head verification — 2026-11-28
+
+The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb4c486b0208b1f5c also passed GitHub CI run 46168270534 and CodeQL run 46168270512. CI executed npm run check with 178/178 repository tests passing, confirmed generated project state and Markdown links, created the 19-module ChatJS.tar.gz, extracted it, and passed installed CommonJS/ESM consumer smoke tests. CodeQL completed successfully. The only unrun check was a local npm run check in this chat shell because no local repository checkout was available.
