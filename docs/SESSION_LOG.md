@@ -1969,3 +1969,11 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 - Additional verification attempt: downloaded current `main` snapshot in an isolated Node 22 VM; `node --check src/sse.cjs` passed on the source implementation. Retrieved TypeScript 5.9.3 directly from the npm registry and verified its SHA-512 against the committed lockfile; unpacked compiler reported `Version 5.9.3`.
 - The full `npm ci`, `npm run check`, and focused/full `node --test` attempts did not return completion results under the remote VM's execution limits. The in-process package verifier update post-dates the earlier snapshot used for the direct SSE syntax check and has not yet been executed. GitHub combined status exposed no latest push check result; the installed workflow-runs wrapper filters to PR runs only.
 - Therefore, no passing unit-test count, TypeScript compile, package archive verification, or current CI/CodeQL success is claimed. Coordinator should inspect the latest push-triggered CI on `main` and resolve any failure before closing this quality gate.
+
+
+## 2026-11-28 — Subagent 3: non-cooperative early-break regression refinement
+
+- Replaced the async-generator-finalizer timing assertion with a deterministic custom async iterator: its first read yields one complete SSE event, and its `return()` returns a promise that never settles. The test asserts a consumer `break` completes within a bounded timeout and that `return()` was requested.
+- Verified the test fixture's source contains actual CR/LF frame delimiters (not escaped backslash text).
+- Commits: 03528b1c07b9fded7704e270db0329a64f9cca49 and 7758bb5ef65d11c819feee8012d474a18c3b7cf0.
+- Execution remains pending: the isolated remote VM repeatedly timed out on full Node tests and archive generation. No new pass result is claimed.
