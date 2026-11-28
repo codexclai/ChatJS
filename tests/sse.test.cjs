@@ -173,7 +173,7 @@ test('breaking iteration returns promptly when iterator.return() never settles',
         next() {
           if (firstRead) {
             firstRead = false;
-            return { value: Buffer.from('data: first\\n\\n'), done: false };
+            return { value: Buffer.from('data: first\n\n'), done: false };
           }
           return new Promise(() => {});
         },
