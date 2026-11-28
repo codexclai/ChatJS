@@ -846,8 +846,8 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Add and test the private pure `decodeAndroidLoginAuthErrors` helper for the source-proven nested `Lql8` error schema; six focused tests cover valid/nullable/malformed/enum/prototype-key behavior.
 - [x] Add and test the private pure `decodeAndroidLoginAuthAboutYouPayload` helper for the source-traced `Lq4`/`Lp4` about_you payload (`errors?: Lql8?`, `fullName?: string` non-null when present); the combined response-schema suite has eight focused tests.
 - [ ] Decode every remaining `Lyl8` step payload serializer; the lookup-key and `about_you` payloads are now mapped, but other branches remain untraced.
-- [ ] Establish which discriminator values the final `Lmiy` fallback accepts; do not assume arbitrary unknown strings are valid.
-- [ ] Complete `Luub1` auth-failure classification, the `La0d1.g` delegated branch, state cleanup and all relevant cancellation/error paths.
+- [x] Establish the exact 21-value Lmiy fallback discriminator set from the closed 36-value Lvl8 enum; reject arbitrary unknown strings.
+- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier and La0d1.g best-effort saved-account cleanup branch.\n- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
 - [ ] Complete initial account-authorize and first-party next request headers, auth-plugin, first-party integrity, request context and provider-injection tracing.
 - [ ] Trace `Lozc1.lookupKeyAlias` through account `Lel8.key_pair_alias` persistence and native auth-provider closure.
 
@@ -865,7 +865,7 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Trace request-body buffering/continuation: Lgmj1.d/e rewraps the original bytes as Lper0 while preserving content type, length and headers metadata on both branches.
 - [ ] Trace the broader independent NoAuth and NoIntegrityCheck effects across the other Ktor plugins/request paths; do not generalize from this BodyIntegrity interceptor.
 - [ ] Finish Lgeu0 failure normalization/classification and any downstream handling of the failed-integrity header.
-- [ ] Continue other `Lyl8` response payloads and establish the accepted final `Lmiy` fallback wire values; finish `Luub1` classification and `La0d1.g`.
+- [x] Complete all 15 explicit Lyl8 response payload schemas, the 21-value Lmiy fallback contract, and the Luub1/Lzub1 plus La0d1.g source trace.
 
 ## Android LoginAuth contact_verification payload and shared list item contract — 2026-11-27
 
@@ -896,7 +896,7 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Confirm Li8p0.g reads the payload URL into the separate url state key; do not infer URL navigation or allow-list policy from the DTO.
 - [x] Implement private pure decodeAndroidLoginAuthExternalUrlPayload requiring an object with a required non-null string url; preserve extension members and do not impose URL parsing or non-empty assumptions.
 - [x] Add two focused tests for the required string contract, malformed values, extension preservation and lack of URL-format assumptions; focused schema suite now has 18 tests.
-- [ ] Decode remaining Lyl8 step payloads and establish the actual accepted Lmiy fallback discriminator set.
+- [x] Decode all remaining Lyl8 step payloads and establish the exact accepted Lmiy fallback discriminator set.
 - [x] Trace and document the Luub1/Lzub1 account_deactivated classifier (HTTP 400–499 plus exact code) and La0d1.g best-effort saved-account cleanup branch.
 - [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
 ## Android LoginAuth token_exchange payload — 2026-11-27
@@ -905,7 +905,7 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Resolve Ltoa1 generated serializer: Lsoa1.serializer() returns Lroa1, whose descriptor has one required JSON property code and whose child serializer is non-null String Ljb81.
 - [x] Implement private pure decodeAndroidLoginAuthTokenExchangePayload requiring an object with a present non-null string code; preserve extensions and avoid code-format/network assumptions.
 - [x] Add two focused token-exchange tests for valid values, extension preservation, malformed types and no extra code-format constraints; focused schema suite now has 20 tests.
-- [ ] Decode remaining Lyl8 step payloads and establish the actual accepted Lmiy fallback discriminator set.
+- [x] Decode all remaining Lyl8 step payloads and establish the exact accepted Lmiy fallback discriminator set.
 - [x] Trace and document the Luub1/Lzub1 account_deactivated classifier (HTTP 400–499 plus exact code) and La0d1.g best-effort saved-account cleanup branch.
 - [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
 
