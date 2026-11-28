@@ -11,7 +11,13 @@ export interface ServerSentEventOptions {
   maxEventBytes?: number;
 }
 
+export interface ServerSentEventErrorOptions {
+  code?: string;
+  cause?: unknown;
+}
+
 export class ServerSentEventError extends Error {
+  constructor(message: string, options?: ServerSentEventErrorOptions);
   readonly code: string;
 }
 
@@ -21,7 +27,7 @@ export function parseServerSentEvents(
 ): AsyncGenerator<ServerSentEvent, void, unknown>;
 
 export interface ChatJSOptions {
-  [key: string]: unknown;
+  readonly [key: string]: unknown;
 }
 
 export interface ChatJSStatus {
@@ -35,8 +41,8 @@ export interface ChatJSErrorOptions {
 }
 
 export class ChatJSError extends Error {
-  readonly code: string;
   constructor(message: string, options?: ChatJSErrorOptions);
+  readonly code: string;
 }
 
 export class ChatJSClient {
@@ -46,10 +52,27 @@ export class ChatJSClient {
   getStatus(): ChatJSStatus;
   assertOpen(): this;
   close(): void;
+  addListener(event: 'close', listener: () => void): this;
+  addListener(event: string | symbol, listener: (...args: unknown[]) => void): this;
+  on(event: 'close', listener: () => void): this;
   on(event: string | symbol, listener: (...args: unknown[]) => void): this;
+  once(event: 'close', listener: () => void): this;
   once(event: string | symbol, listener: (...args: unknown[]) => void): this;
+  off(event: 'close', listener: () => void): this;
   off(event: string | symbol, listener: (...args: unknown[]) => void): this;
+  removeListener(event: 'close', listener: () => void): this;
+  removeListener(event: string | symbol, listener: (...args: unknown[]) => void): this;
+  prependListener(event: 'close', listener: () => void): this;
+  prependListener(event: string | symbol, listener: (...args: unknown[]) => void): this;
+  prependOnceListener(event: 'close', listener: () => void): this;
+  prependOnceListener(event: string | symbol, listener: (...args: unknown[]) => void): this;
   removeAllListeners(event?: string | symbol): this;
+  emit(event: 'close'): boolean;
+  emit(event: string | symbol, ...args: unknown[]): boolean;
+  listenerCount(event: string | symbol): number;
+  eventNames(): Array<string | symbol>;
+  getMaxListeners(): number;
+  setMaxListeners(count: number): this;
 }
 
 export function createChatJS(options?: ChatJSOptions): ChatJSClient;
