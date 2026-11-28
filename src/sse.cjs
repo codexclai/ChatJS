@@ -86,6 +86,18 @@ async function nextChunk(iterator, signal, abortPromise) {
   return Promise.race([iterator.next(), abortPromise]);
 }
 
+function requestIteratorReturn(iterator) {
+  try {
+    if (typeof iterator.return === 'function') {
+      // A non-cooperative iterator may queue return() behind a stalled next().
+      // Request cleanup and observe rejection, but never let cleanup block abort.
+      Promise.resolve(iterator.return()).catch(() => {});
+    }
+  } catch {
+    // Preserve the original parse, cancellation, or consumer-close outcome.
+  }
+}
+
 /**
  * Parse a byte stream using the WHATWG Server-Sent Events framing rules.
  *
@@ -312,12 +324,8 @@ async function* parseServerSentEvents(source, options = {}) {
       signal.removeEventListener('abort', abortListener);
     }
 
-    if (!completed && typeof iterator.return === 'function') {
-      try {
-        await iterator.return();
-      } catch {
-        // Preserve the parse/abort outcome if stream cleanup itself fails.
-      }
+    if (!completed) {
+      requestIteratorReturn(iterator);
     }
   }
 }
