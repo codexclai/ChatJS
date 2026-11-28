@@ -2715,8 +2715,8 @@ Nested metadata and challenge contracts:
 - Recovery-code metadata Lrmy0 (Lpmy0) has required nullable secret:String?.
 - Email metadata Lzz50 (Lxz50) has required non-null email:String.
 - SMS metadata Lto61 (Lro61) has required non-null phoneNumber:String, and optional non-null verifiedChannels:List<String>.
-- The default factor metadata Lycs0 (Lwcs0) has optional nullable passkeyChallenge:Lucs0?. When present and non-null, Lucs0 (Lscs0) has required non-null passkeyRequestOptions:JsonObject and mfaRequestId:String; optional non-null reason:String, challengeIssuedAt:Long, challengeExpiresAt:Long, and accessiblePasskeyCount:Int.
-- Lucs0 (Lscs0) has required non-null passkeyRequestOptions:JsonObject and mfaRequestId:String; optional non-null reason:String, challengeIssuedAt:Long, challengeExpiresAt:Long, and accessiblePasskeyCount:Int.
+- The default factor metadata Lycs0 (Lwcs0) has optional nullable passkeyChallenge:Lucs0?. The generated Wcs0 descriptor registers passkeyChallenge as optional and wraps its child serializer with the nullable adapter; omitted and explicit-null values are therefore valid.
+- When passkeyChallenge is present and non-null, Lucs0 (Lscs0) has required non-null passkeyRequestOptions:JsonObject and mfaRequestId:String; optional non-null reason:String, challengeIssuedAt:Long, challengeExpiresAt:Long, and accessiblePasskeyCount:Int.
 
 The fallback factor branch is a real serializer default in the DEX dispatcher; this differs from the response-union Lmiy fallback described below. It is not a reason to accept arbitrary, malformed objects: required id, and required nested members when metadata is present, are still validated. No factor challenge is executed, selected, approved, enrolled or submitted.
 
