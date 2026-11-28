@@ -218,3 +218,19 @@ The JWS `iat` input is the request's `Instant.epochSecond` plus stored server-mi
 | Capability | Status | Evidence and limits |
 | --- | --- | --- |
 | Decode Android LoginAuth workspace payload Lo5i1 and entries Lxn8 | Implemented (private pure helper) | Validates optional nullable errors/workspaces, required nullable id/kind, optional non-null name/reauthentication strings; three focused tests. No workspace selection or reauthentication workflow is inferred. |
+
+
+## Android LoginAuth remaining response payloads and bounded fallback — 2026-11-28 — Subagent 2
+
+| Capability | Status | Evidence and limits |
+| --- | --- | --- |
+| Decode lookup_key_authentication payload Levk0 and nested DEVICE_KEY challenge | Implemented (private pure helper) | Requires errors:Lql8; optional nullable deviceKeyChallenge:Lqk00 with required type/purpose/data and six required challenge members. No key signing or request submission. |
+| Decode push_auth_verification payload Lorx0 | Implemented (private pure helper) | 11 generated optional fields; distinguishes nullable strings/Lql8/Double from optional non-null Boolean members. No push workflow or MFA action. |
+| Decode mfa_challenge and mfa_enroll payloads | Implemented (private pure helpers) | Required factorId; optional nullable factors/errors; shared source-generated List<Lbi8>, five explicit factor_type variants, generated default subtype, exact metadata and nested passkey challenge fields. No factor action/ceremony. |
+| Decode token_response payload Lbpa1 and nested Lepa1 | Implemented (private pure helper) | Required tokenResponse, accessToken and idToken; other five token fields optional nullable with integer/range-safe validation. No token persistence, validation or refresh. |
+| Decode error payload Lfu60 | Implemented (private pure helper) | Optional nullable title/description/action/errors; exact restart/exit/webflow action enum. No UI/restart/navigation action. |
+| Decode Lmiy response fallback | Implemented (private pure helper) | Accepts the 21 remaining exact Lvl8 enum names; preserves optional nullable Lliy payload and root errors; rejects unrecognized strings. No arbitrary forward-compatible fallback. |
+| Classify the traced Luub1 account_deactivated failure | Source-traced only | com.openai.auth.b.a matches only Lzub1, status 400–499, and exact code account_deactivated. Not a ChatJS production error or HTTP implementation. |
+| Trace La0d1.g saved-account cleanup | Source-traced only | Typed-success account_deactivated metadata causes best-effort forget-saved-account; delegated Luub1 cleanup failure is logged. No account operation in ChatJS. |
+
+The focused Android LoginAuth schema suite is 43 tests. The full repository CI passed 178/178 tests, archive generation/extraction and installed ESM/CommonJS smoke checks on main commit e5c4b87107f89dfcb9b164fd64de760f2bce4175 (CI run 46167457628). These private helpers do not establish a functioning LoginAuth, authentication transport or account session.
