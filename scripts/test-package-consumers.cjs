@@ -159,7 +159,7 @@ async function runConsumers() {
     packageMetadata.module,
     packageMetadata.types,
     ...collectExportTargets(packageMetadata.exports)
-  ].filter(Boolean).map((name) => name.replace(/^\\.\\//, ''));
+  ].filter(Boolean).map((name) => name.replace(/^\.\//, ''));
 
   for (const relative of exportTargets) {
     assert.ok(entries.has('ChatJS/' + relative), 'Package export target missing from archive: ' + relative);
