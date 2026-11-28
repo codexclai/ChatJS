@@ -1164,3 +1164,10 @@ Reviewed the already-committed six remaining LoginAuth response decoders, 43 foc
 Commits in this follow-up: 369296bc87974ad095ccf9f5a968d105926b2908 (decoder nullability/comment), f1abfba38e215bd1cbfb2c233bb4404107acc4f8 (tests), e25265d0ec53c47df556755a40243ef4c617d367 (protocol findings), e79370fc1c0f7e64fe0f85af0e8138710da761a5 (TODO).
 
 GitHub CI run 46167902046 on f1abfba38e215bd1cbfb2c233bb4404107acc4f8 passed npm run check, 178/178 repository tests, docs/state checks, archive build/extraction and installed CommonJS/ESM smoke tests. CodeQL run 46167902038 was in progress at the time of this record; recheck on the final documentation head. No local npm run check was possible because this chat had no repository checkout. No Android app, login, account, key, MFA ceremony or network request was executed.
+
+
+## Final MFA fallback-factor nullability correction — 2026-11-28
+
+A generated-serializer recheck corrected one nested detail in the default Lbi8 factor subtype Lzcs0: its Lycs0 metadata object may be present, while its nested passkeyChallenge:Lucs0 is **optional and nullable**, not required. Generated serializer Lwcs0 declares the property optional and its child serializer uses the nullable adapter. When passkeyChallenge is present and non-null, Lucs0 still requires passkeyRequestOptions:JsonObject and mfaRequestId:String; reason, challengeIssuedAt, challengeExpiresAt and accessiblePasskeyCount remain optional non-null values. The decoder now preserves omitted/null passkeyChallenge, and tests explicitly cover both. The previous required-field wording in the source findings was corrected.
+
+Correction commits: 369296bc87974ad095ccf9f5a968d105926b2908 (decoder) and f1abfba38e215bd1cbfb2c233bb4404107acc4f8 (regression tests); source-document correction 265e1a34bdb6488d6c3a7859b5a21ceb9c5125fd. CI 46167902046 passed 178/178 tests, lint/docs checks, archive generation/extraction and installed CommonJS/ESM smoke tests; CodeQL 46167902038 passed. This is a schema nullability correction only; no MFA behavior changed.
