@@ -395,6 +395,364 @@ function decodeAndroidLoginAuthLoginPasskeyPayload(value) {
   return result;
 }
 
+
+function requireFiniteNumber(value, label) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new AndroidLoginAuthResponseSchemaError(label + ' must be a finite number.');
+  }
+  return value;
+}
+
+function requireSafeInteger(value, label) {
+  if (!Number.isSafeInteger(value)) {
+    throw new AndroidLoginAuthResponseSchemaError(label + ' must be a safe integer.');
+  }
+  return value;
+}
+
+function requireInteger32(value, label) {
+  if (!Number.isInteger(value) || value < -2147483648 || value > 2147483647) {
+    throw new AndroidLoginAuthResponseSchemaError(label + ' must be a signed 32-bit integer.');
+  }
+  return value;
+}
+
+function decodeAndroidLoginAuthLookupKeyData(value, label) {
+  const result = requireObject(value, label);
+  for (const field of ['challengeId', 'challenge', 'purpose', 'signature']) {
+    if (result[field] === undefined) {
+      throw new AndroidLoginAuthResponseSchemaError(label + '.' + field + ' is required.');
+    }
+    result[field] = requireString(result[field], label + '.' + field);
+  }
+  for (const field of ['issuedAt', 'expiresAt']) {
+    if (result[field] === undefined) {
+      throw new AndroidLoginAuthResponseSchemaError(label + '.' + field + ' is required.');
+    }
+    result[field] = requireSafeInteger(result[field], label + '.' + field);
+  }
+  return result;
+}
+
+function decodeAndroidLoginAuthDeviceKeyChallenge(value, label) {
+  const result = requireObject(value, label);
+  for (const field of ['type', 'purpose']) {
+    if (result[field] === undefined) {
+      throw new AndroidLoginAuthResponseSchemaError(label + '.' + field + ' is required.');
+    }
+    result[field] = requireString(result[field], label + '.' + field);
+  }
+  if (result.data === undefined) {
+    throw new AndroidLoginAuthResponseSchemaError(label + '.data is required.');
+  }
+  result.data = decodeAndroidLoginAuthLookupKeyData(result.data, label + '.data');
+  return result;
+}
+
+/**
+ * Levk0 has required, non-null errors:Lql8 and optional nullable
+ * deviceKeyChallenge:Lqk00. This is distinct from the root response errors.
+ */
+function decodeAndroidLoginAuthLookupKeyPayload(value) {
+  const result = requireObject(value, 'AndroidLoginAuthLookupKeyPayload');
+  if (result.errors === undefined || result.errors === null) {
+    throw new AndroidLoginAuthResponseSchemaError(
+      'AndroidLoginAuthLookupKeyPayload.errors is required and must be an object.'
+    );
+  }
+  result.errors = decodeAndroidLoginAuthErrors(result.errors);
+  decodeOptionalNullable(
+    result,
+    'deviceKeyChallenge',
+    'AndroidLoginAuthLookupKeyPayload',
+    (item, label) => decodeAndroidLoginAuthDeviceKeyChallenge(item, label)
+  );
+  return result;
+}
+
+function decodeAndroidLoginAuthRecoveryCodeMetadata(value, label) {
+  const result = requireObject(value, label);
+  if (!Object.prototype.hasOwnProperty.call(result, 'secret')) {
+    throw new AndroidLoginAuthResponseSchemaError(label + '.secret is required.');
+  }
+  if (result.secret !== null) {
+    result.secret = requireString(result.secret, label + '.secret');
+  }
+  return result;
+}
+
+function decodeAndroidLoginAuthEmailFactorMetadata(value, label) {
+  const result = requireObject(value, label);
+  if (result.email === undefined) {
+    throw new AndroidLoginAuthResponseSchemaError(label + '.email is required.');
+  }
+  result.email = requireString(result.email, label + '.email');
+  return result;
+}
+
+function decodeAndroidLoginAuthSmsFactorMetadata(value, label) {
+  const result = requireObject(value, label);
+  if (result.phoneNumber === undefined) {
+    throw new AndroidLoginAuthResponseSchemaError(label + '.phoneNumber is required.');
+  }
+  result.phoneNumber = requireString(result.phoneNumber, label + '.phoneNumber');
+  if (result.verifiedChannels !== undefined) {
+    result.verifiedChannels = decodeStringList(
+      result.verifiedChannels,
+      label + '.verifiedChannels'
+    );
+  }
+  return result;
+}
+
+function decodeAndroidLoginAuthPasskeyChallenge(value, label) {
+  const result = requireObject(value, label);
+  if (result.passkeyRequestOptions === undefined || result.passkeyRequestOptions === null) {
+    throw new AndroidLoginAuthResponseSchemaError(
+      label + '.passkeyRequestOptions is required and must be a JSON object.'
+    );
+  }
+  result.passkeyRequestOptions = requireObject(
+    result.passkeyRequestOptions,
+    label + '.passkeyRequestOptions'
+  );
+  if (result.mfaRequestId === undefined) {
+    throw new AndroidLoginAuthResponseSchemaError(label + '.mfaRequestId is required.');
+  }
+  result.mfaRequestId = requireString(result.mfaRequestId, label + '.mfaRequestId');
+
+  for (const field of ['reason']) {
+    if (result[field] !== undefined) {
+      result[field] = requireString(result[field], label + '.' + field);
+    }
+  }
+  for (const field of ['challengeIssuedAt', 'challengeExpiresAt']) {
+    if (result[field] !== undefined) {
+      result[field] = requireSafeInteger(result[field], label + '.' + field);
+    }
+  }
+  if (result.accessiblePasskeyCount !== undefined) {
+    result.accessiblePasskeyCount = requireInteger32(
+      result.accessiblePasskeyCount,
+      label + '.accessiblePasskeyCount'
+    );
+  }
+  return result;
+}
+
+function decodeAndroidLoginAuthPasskeyFactorMetadata(value, label) {
+  const result = requireObject(value, label);
+  if (result.passkeyChallenge === undefined) {
+    throw new AndroidLoginAuthResponseSchemaError(label + '.passkeyChallenge is required.');
+  }
+  result.passkeyChallenge = decodeAndroidLoginAuthPasskeyChallenge(
+    result.passkeyChallenge,
+    label + '.passkeyChallenge'
+  );
+  return result;
+}
+
+const ANDROID_LOGIN_AUTH_MFA_FACTOR_TYPES = Object.freeze([
+  'recovery_code',
+  'email',
+  'totp',
+  'sms',
+  'passkey'
+]);
+
+/**
+ * Decode the shared Lbi8 polymorphic MFA factor. The discriminator is
+ * factor_type; its generated dispatcher has five explicit branches and a
+ * source-defined Lzcs0 fallback for every other discriminator string.
+ */
+function decodeAndroidLoginAuthMfaFactor(value, label) {
+  const result = requireObject(value, label);
+  if (result.factor_type === undefined) {
+    throw new AndroidLoginAuthResponseSchemaError(label + '.factor_type is required.');
+  }
+  result.factor_type = requireString(result.factor_type, label + '.factor_type');
+  if (result.id === undefined) {
+    throw new AndroidLoginAuthResponseSchemaError(label + '.id is required.');
+  }
+  result.id = requireString(result.id, label + '.id');
+
+  switch (result.factor_type) {
+    case 'recovery_code':
+      decodeOptionalNullable(
+        result,
+        'metadata',
+        label,
+        decodeAndroidLoginAuthRecoveryCodeMetadata
+      );
+      if (result.factorType !== undefined) {
+        result.factorType = requireString(result.factorType, label + '.factorType');
+      }
+      break;
+    case 'email':
+      if (result.metadata === undefined || result.metadata === null) {
+        throw new AndroidLoginAuthResponseSchemaError(
+          label + '.metadata is required and must be an object.'
+        );
+      }
+      result.metadata = decodeAndroidLoginAuthEmailFactorMetadata(
+        result.metadata,
+        label + '.metadata'
+      );
+      if (result.factorType !== undefined) {
+        result.factorType = requireString(result.factorType, label + '.factorType');
+      }
+      break;
+    case 'totp':
+      if (result.factorType !== undefined) {
+        result.factorType = requireString(result.factorType, label + '.factorType');
+      }
+      break;
+    case 'sms':
+      decodeOptionalNullable(
+        result,
+        'metadata',
+        label,
+        decodeAndroidLoginAuthSmsFactorMetadata
+      );
+      if (result.factorType !== undefined) {
+        result.factorType = requireString(result.factorType, label + '.factorType');
+      }
+      break;
+    case 'passkey':
+      if (result.factorType === undefined) {
+        throw new AndroidLoginAuthResponseSchemaError(label + '.factorType is required.');
+      }
+      result.factorType = requireString(result.factorType, label + '.factorType');
+      break;
+    default:
+      decodeOptionalNullable(
+        result,
+        'metadata',
+        label,
+        decodeAndroidLoginAuthPasskeyFactorMetadata
+      );
+      if (result.factorType !== undefined) {
+        result.factorType = requireString(result.factorType, label + '.factorType');
+      }
+      break;
+  }
+  return result;
+}
+
+function decodeAndroidLoginAuthMfaFactors(value, label) {
+  if (!Array.isArray(value)) {
+    throw new AndroidLoginAuthResponseSchemaError(label + ' must be an array.');
+  }
+  return value.map((factor, index) =>
+    decodeAndroidLoginAuthMfaFactor(factor, label + '[' + index + ']')
+  );
+}
+
+function decodeAndroidLoginAuthMfaPayload(value, label) {
+  const result = requireObject(value, label);
+  if (result.factorId === undefined) {
+    throw new AndroidLoginAuthResponseSchemaError(label + '.factorId is required.');
+  }
+  result.factorId = requireString(result.factorId, label + '.factorId');
+  decodeOptionalNullable(result, 'factors', label, decodeAndroidLoginAuthMfaFactors);
+  decodeOptionalNullable(result, 'errors', label, decodeAndroidLoginAuthErrors);
+  return result;
+}
+
+function decodeAndroidLoginAuthMfaChallengePayload(value) {
+  return decodeAndroidLoginAuthMfaPayload(value, 'AndroidLoginAuthMfaChallengePayload');
+}
+
+function decodeAndroidLoginAuthMfaEnrollPayload(value) {
+  return decodeAndroidLoginAuthMfaPayload(value, 'AndroidLoginAuthMfaEnrollPayload');
+}
+
+function decodeAndroidLoginAuthPushAuthVerificationPayload(value) {
+  const label = 'AndroidLoginAuthPushAuthVerificationPayload';
+  const result = requireObject(value, label);
+  for (const field of [
+    'mfaRequestId',
+    'challengeMode',
+    'matchNumber',
+    'status',
+    'pushAuthAttemptId',
+    'factorId'
+  ]) {
+    decodeOptionalNullable(result, field, label, requireString);
+  }
+  for (const field of ['canUseEmailFallback', 'waitingForDevice']) {
+    if (result[field] !== undefined) {
+      result[field] = requireBoolean(result[field], label + '.' + field);
+    }
+  }
+  decodeOptionalNullable(result, 'errors', label, decodeAndroidLoginAuthErrors);
+  for (const field of ['waitExpiresAt', 'expiresAt']) {
+    decodeOptionalNullable(result, field, label, requireFiniteNumber);
+  }
+  return result;
+}
+
+function decodeAndroidLoginAuthTokenResponse(value, label) {
+  const result = requireObject(value, label);
+  for (const field of ['accessToken', 'idToken']) {
+    if (result[field] === undefined) {
+      throw new AndroidLoginAuthResponseSchemaError(label + '.' + field + ' is required.');
+    }
+    result[field] = requireString(result[field], label + '.' + field);
+  }
+  for (const field of ['refreshToken', 'tokenType', 'scope']) {
+    decodeOptionalNullable(result, field, label, requireString);
+  }
+  decodeOptionalNullable(result, 'expiresIn', label, requireInteger32);
+  decodeOptionalNullable(result, 'earliestRefreshAt', label, requireSafeInteger);
+  return result;
+}
+
+function decodeAndroidLoginAuthTokenResponsePayload(value) {
+  const label = 'AndroidLoginAuthTokenResponsePayload';
+  const result = requireObject(value, label);
+  if (result.tokenResponse === undefined || result.tokenResponse === null) {
+    throw new AndroidLoginAuthResponseSchemaError(
+      label + '.tokenResponse is required and must be an object.'
+    );
+  }
+  result.tokenResponse = decodeAndroidLoginAuthTokenResponse(
+    result.tokenResponse,
+    label + '.tokenResponse'
+  );
+  return result;
+}
+
+const ANDROID_LOGIN_AUTH_ERROR_ACTIONS = Object.freeze([
+  'restart',
+  'exit',
+  'webflow'
+]);
+
+const androidLoginAuthErrorActionSet = new Set(ANDROID_LOGIN_AUTH_ERROR_ACTIONS);
+
+function decodeAndroidLoginAuthErrorPayload(value) {
+  const label = 'AndroidLoginAuthErrorPayload';
+  const result = requireObject(value, label);
+  decodeOptionalNullable(result, 'title', label, requireString);
+  decodeOptionalNullable(result, 'description', label, requireString);
+  decodeOptionalNullable(
+    result,
+    'action',
+    label,
+    (item, fieldLabel) => requireEnum(item, fieldLabel, androidLoginAuthErrorActionSet)
+  );
+  decodeOptionalNullable(result, 'errors', label, decodeAndroidLoginAuthErrors);
+  return result;
+}
+
+function decodeAndroidLoginAuthFallbackPayload(value) {
+  const label = 'AndroidLoginAuthFallbackPayload';
+  const result = requireObject(value, label);
+  decodeOptionalNullable(result, 'errors', label, decodeAndroidLoginAuthErrors);
+  return result;
+}
+
 const ANDROID_LOGIN_AUTH_RESPONSE_TYPES = Object.freeze([
   'lookup_key_authentication',
   'about_you',
@@ -415,6 +773,34 @@ const ANDROID_LOGIN_AUTH_RESPONSE_TYPES = Object.freeze([
 
 const androidLoginAuthResponseTypeSet = new Set(ANDROID_LOGIN_AUTH_RESPONSE_TYPES);
 
+const ANDROID_LOGIN_AUTH_FALLBACK_TYPES = Object.freeze([
+  'login_or_signup_start',
+  'login_start',
+  'create_account_start',
+  'identity_verification',
+  'reset_password_start',
+  'reset_password_new_password',
+  'reset_password_success',
+  'social_token_exchange',
+  'start_web_flow',
+  'end',
+  'legacy_finish_onboarding',
+  'add_email',
+  'apple_intelligence_start',
+  'create_account_later',
+  'create_account_later_queued',
+  'email_otp_send',
+  'phone_otp_send',
+  'sign_in_with_chatgpt_consent',
+  'sign_in_with_chatgpt_org',
+  'sso',
+  'unknown'
+]);
+
+const androidLoginAuthFallbackTypeSet = new Set(ANDROID_LOGIN_AUTH_FALLBACK_TYPES);
+
+
+
 /**
  * Decode the common Lyl8 response envelope and the nested payloads whose
  * generated serializers have been reconstructed. Other known step payloads
@@ -431,9 +817,10 @@ function decodeAndroidLoginAuthResponse(value) {
     );
   }
   result.type = requireString(result.type, 'AndroidLoginAuthResponse.type');
-  if (!androidLoginAuthResponseTypeSet.has(result.type)) {
+  const isFallbackType = androidLoginAuthFallbackTypeSet.has(result.type);
+  if (!androidLoginAuthResponseTypeSet.has(result.type) && !isFallbackType) {
     throw new AndroidLoginAuthResponseSchemaError(
-      'AndroidLoginAuthResponse.type is not one of the 15 explicit Android LoginAuth response types.'
+      'AndroidLoginAuthResponse.type is not a recognized Android LoginAuth Lvl8 enum value.'
     );
   }
   if (result.payload === undefined) {
@@ -453,9 +840,16 @@ function decodeAndroidLoginAuthResponse(value) {
     login_password: decodeAndroidLoginAuthLoginPasswordPayload,
     workspace: decodeAndroidLoginAuthWorkspacePayload,
     login_passkey: decodeAndroidLoginAuthLoginPasskeyPayload,
-    token_exchange: decodeAndroidLoginAuthTokenExchangePayload
+    token_exchange: decodeAndroidLoginAuthTokenExchangePayload,
+    lookup_key_authentication: decodeAndroidLoginAuthLookupKeyPayload,
+    push_auth_verification: decodeAndroidLoginAuthPushAuthVerificationPayload,
+    mfa_challenge: decodeAndroidLoginAuthMfaChallengePayload,
+    mfa_enroll: decodeAndroidLoginAuthMfaEnrollPayload,
+    token_response: decodeAndroidLoginAuthTokenResponsePayload,
+    error: decodeAndroidLoginAuthErrorPayload
   };
-  const decodePayload = payloadDecoders[result.type];
+  const decodePayload = payloadDecoders[result.type] ||
+    (isFallbackType ? decodeAndroidLoginAuthFallbackPayload : undefined);
   if (decodePayload) {
     result.payload = decodePayload(result.payload);
   }
@@ -468,7 +862,18 @@ module.exports = Object.freeze({
   ANDROID_LOGIN_AUTH_EMAIL_VERIFICATION_MODES,
   ANDROID_LOGIN_AUTH_METHOD_TYPES,
   ANDROID_LOGIN_AUTH_RESPONSE_TYPES,
+  ANDROID_LOGIN_AUTH_FALLBACK_TYPES,
+  ANDROID_LOGIN_AUTH_MFA_FACTOR_TYPES,
+  ANDROID_LOGIN_AUTH_ERROR_ACTIONS,
   decodeAndroidLoginAuthErrors,
+  decodeAndroidLoginAuthLookupKeyPayload,
+  decodeAndroidLoginAuthMfaFactor,
+  decodeAndroidLoginAuthMfaChallengePayload,
+  decodeAndroidLoginAuthMfaEnrollPayload,
+  decodeAndroidLoginAuthPushAuthVerificationPayload,
+  decodeAndroidLoginAuthTokenResponsePayload,
+  decodeAndroidLoginAuthErrorPayload,
+  decodeAndroidLoginAuthFallbackPayload,
   decodeAndroidLoginAuthResponse,
   decodeAndroidLoginAuthAboutYouPayload,
   decodeAndroidLoginAuthEmailOtpPayload,
