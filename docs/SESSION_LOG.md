@@ -1901,3 +1901,15 @@ Correlated the parser with `Lph8.invokeSuspend` in classes2.dex (method index 43
 - Verified the exact JNI export names for performRequest and performStreamingRequest in the supplied ARM64 shared library, alongside the retained Valdi HTTPRequestManagerModuleFactory and Djinni NativeHTTPRequestManager::JavaProxy type names.
 - This establishes the native bridge and narrows the Android client architecture, but still does not resolve the runtime native module injection, actual HTTP engine, request/response conversion, callback ordering, cancellation or backpressure semantics.
 - Updated the protocol findings, open questions, TODO and continuation. No runtime implementation was justified by this evidence. No Android app, account or network operation was performed.
+
+
+## 2026-11-28 — Subagent 2: Remaining Android LoginAuth response schemas
+
+- Re-read live AI memory and continuation; inspected current main, latest commits from Subagents 1/4, existing decoder/tests, full workflow status and the supplied Android XAPK DEX payloads.
+- Added private deterministic decoders for the remaining six explicit Lyl8 payloads: lookup_key_authentication, push_auth_verification, mfa_challenge, mfa_enroll, token_response and error.
+- Reconstructed the shared List<Lbi8> MFA factor_type polymorphism: recovery_code, email, totp, sms, passkey, and the actual default Lzcs0 subtype; decoded its nested metadata/passkey challenge schemas.
+- Traced the final Lmiy serializer branch to Liiy.serializer()/Lhiy and the closed 36-label Lvl8 enum. Added support for the 21 remaining enum values with optional nullable payload/errors, without accepting arbitrary unknown strings.
+- Traced com.openai.auth.b.a(Luub1): only Lzub1 + status 400–499 + exact account_deactivated qualifies. Separately traced La0d1.g as best-effort saved-account cleanup after account_deactivated metadata on typed success; a delegated Luub1 is logged, not normalized as the transport predicate.
+- Added 11 focused tests; the private LoginAuth schema test file now has 43 tests. Full CI run 46167457628 on code-bearing commit e5c4b87107f89dfcb9b164fd64de760f2bce4175 passed 178/178 repository tests, npm check, generated state/doc links, 19-module archive generation/extraction and installed CommonJS/ESM smoke checks. CodeQL run 46167457595 was still in progress at the time of this entry.
+- Local npm run check was not run because no repository checkout was available in this chat shell. Source was inspected from the supplied 1.2026.321 package statically; no app method, MFA action, credentials, key, keystore, account or network request was used.
+- Commits: ea5f10d (six decoders and source-backed fallback list), a33cdd7 (tests), 6ce49de (correct required factorId fixture), 52af259 (Lmiy optional payload), e5c4b87 (fallback omission/null tests), a7f62a8 (source findings), bac104c (continuity), followed by the remaining current-session documentation commits.
