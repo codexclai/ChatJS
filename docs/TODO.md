@@ -875,8 +875,8 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Prove loginMethods is List<Lmnk0> from Lifp0.c → Lifp0.a(List) and its per-item check-cast, rather than infer from the raw Java List field.
 - [x] Implement private pure decodeAndroidLoginAuthContactVerificationPayload using shared email/contact mode and Lmnk0 item validation.
 - [x] Add three focused contact-verification tests for valid/passkey values, nullable/omitted fields and malformed nested data; shared helper suite now contains 16 tests.
-- [ ] Decode remaining Lyl8 step-specific payloads and establish the actual accepted Lmiy fallback discriminator set.
-- [ ] Complete Luub1 auth-failure classification, the La0d1.g delegated branch, state cleanup and all relevant cancellation/error paths.
+- [x] Decode all remaining source-traced Lyl8 step-specific payloads and establish the exact Lmiy fallback discriminator set (15 explicit branches plus 21 Lvl8 fallback enum values); unknown future strings remain rejected.
+- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier (HTTP 400–499 plus exact code) and La0d1.g best-effort saved-account cleanup branch.\n- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
 ## Android LoginAuth contact_verification payload and shared list item contract — 2026-11-27
 
 - [x] Trace contact_verification outer subtype Liwt0, payload DTO Lhwt0, and generated serializer Lfwt0; record distinct root and payload errors locations.
@@ -885,8 +885,8 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Prove loginMethods is List<Lmnk0> from Lifp0.c → Lifp0.a(List) and its per-item check-cast, rather than infer from the raw Java List field.
 - [x] Implement private pure decodeAndroidLoginAuthContactVerificationPayload using shared email/contact mode and Lmnk0 item validation.
 - [x] Add three focused contact-verification tests for valid/passkey values, nullable/omitted fields and malformed nested data; shared helper suite now contains 16 tests.
-- [ ] Decode remaining Lyl8 step-specific payloads and establish the actual accepted Lmiy fallback discriminator set.
-- [ ] Complete Luub1 auth-failure classification, the La0d1.g delegated branch, state cleanup and all relevant cancellation/error paths.
+- [x] Decode all remaining source-traced Lyl8 step-specific payloads and establish the exact Lmiy fallback discriminator set (15 explicit branches plus 21 Lvl8 fallback enum values); unknown future strings remain rejected.
+- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier (HTTP 400–499 plus exact code) and La0d1.g best-effort saved-account cleanup branch.\n- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
 ## Android LoginAuth external_url payload — 2026-11-27
 
 - [x] Trace external_url outer subtype Lar70, payload DTO Lzq70, and outer serializer Lvq70; keep root Lql8 errors separate from payload members.
@@ -895,7 +895,7 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Implement private pure decodeAndroidLoginAuthExternalUrlPayload requiring an object with a required non-null string url; preserve extension members and do not impose URL parsing or non-empty assumptions.
 - [x] Add two focused tests for the required string contract, malformed values, extension preservation and lack of URL-format assumptions; focused schema suite now has 18 tests.
 - [ ] Decode remaining Lyl8 step payloads and establish the actual accepted Lmiy fallback discriminator set.
-- [ ] Complete Luub1 auth-failure classification, the La0d1.g delegated branch, state cleanup and all relevant cancellation/error paths.
+- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier (HTTP 400–499 plus exact code) and La0d1.g best-effort saved-account cleanup branch.\n- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
 ## Android LoginAuth token_exchange payload — 2026-11-27
 
 - [x] Trace token_exchange outer subtype Luoa1 and payload DTO Ltoa1; keep root Lql8 errors separate.
@@ -903,7 +903,7 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Implement private pure decodeAndroidLoginAuthTokenExchangePayload requiring an object with a present non-null string code; preserve extensions and avoid code-format/network assumptions.
 - [x] Add two focused token-exchange tests for valid values, extension preservation, malformed types and no extra code-format constraints; focused schema suite now has 20 tests.
 - [ ] Decode remaining Lyl8 step payloads and establish the actual accepted Lmiy fallback discriminator set.
-- [ ] Complete Luub1 auth-failure classification, the La0d1.g delegated branch, state cleanup and all relevant cancellation/error paths.
+- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier (HTTP 400–499 plus exact code) and La0d1.g best-effort saved-account cleanup branch.\n- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
 
 ## Android LoginAuth password-step payloads — 2026-11-28
 
@@ -912,8 +912,8 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Confirm both payload serializers declare optional nullable errors:Lql8? and loginMethods:List<Lmnk0>?, including lazy child serializer paths Llno selector 28 and Lxia0 selector 22.
 - [x] Implement private pure create_account_password and login_password payload validators by reusing the shared Lql8 error and Lmnk0 polymorphic method decoders.
 - [x] Add four focused tests for both variants, optional/null fields, nested passkey payload, extension preservation and malformed values; focused helper suite now has 24 tests.
-- [ ] Decode remaining workspace, MFA, push-auth and token-response payloads, and establish the exact accepted Lmiy fallback discriminator behavior.
-- [ ] Complete Luub1 auth-failure classification, the La0d1.g delegated branch, state cleanup and relevant cancellation/error paths.
+- [x] Decode workspace, MFA, push-auth, token-response, lookup-key and error payloads; establish the exact 21-value Lmiy fallback enum and optional-nullable fallback payload.
+- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier and La0d1.g best-effort saved-account cleanup branch.\n- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
 
 
 ## Android LoginAuth login_passkey payload — 2026-11-28
@@ -938,7 +938,7 @@ Never create branches or worktrees. Keep all repository work on main.
 
 - [x] Verify LoginAuth envelope implementation and syntax fixes: CI 46162580007 passed 166/166 tests, archive build/extraction and installed ESM/CommonJS smoke tests; CodeQL 46162580030 passed on `14ad8aba`.
 - [ ] Run full `npm run check`, inspect the archive/consumer smoke tests and run CodeQL after Subagent 4's bearer-token/account-ID validation change (`963c3260`/`a97560a9`); the 166-test result predates this change.
-- [ ] Complete LoginAuth payload coverage: trace the six opaque payload serializers and unresolved final fallback, then add source-backed validators/tests without guessing.
+- [x] Complete the six previously opaque LoginAuth payload serializers, add source-backed validators/tests, and resolve the final Lmiy enum fallback without accepting arbitrary future labels.
 - [ ] Resolve Android native authentication-provider injection and the legitimate host secure-signer/storage boundary before implementing account login, DPoP signing or token refresh.
 - [ ] Trace guest create/refresh and guest composer prepare/send HTTP routes independently of local SessionManager and LocationCookieInitializer paths.
 - [ ] Implement authenticated conversation transport, send/response decoding, streaming/resume and history synchronization with authorized E2E verification.
@@ -994,3 +994,11 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Verify matching JNI exports and native retained type names for Valdi::HTTPRequestManagerModuleFactory, snap::valdi_core::HTTPRequestManager, and Djinni NativeHTTPRequestManager::JavaProxy.
 - [ ] Trace the actual provider supplied to Valdi's NativeHTTPClient import and the concrete Android network implementation behind the native manager.
 - [ ] Resolve transport stack choice, request/response conversion, cancellation/backpressure, upload write semantics, terminal callbacks and error mapping before implementing a Node.js transport.
+
+
+## 2026-11-28 — Subagent 2 final LoginAuth schema review
+
+- [x] Correct the generated default MFA factor metadata nullability: `metadata.passkeyChallenge` is optional and nullable; when present, its nested passkey request options and MFA request ID remain required.
+- [x] Add regression assertions for omitted and explicit-null fallback-factor passkeyChallenge.
+- [x] Verify the exact Lmiy fallback payload omission/nullability and all 21 fallback enum values; preserve fail-closed rejection for labels outside the 36-value Lvl8 enum.
+- [x] Verify the six response DTO families and Luub1/La0d1.g error/cleanup findings against supplied APK DEX and generated serializer descriptors.
