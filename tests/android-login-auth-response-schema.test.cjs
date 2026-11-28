@@ -1052,6 +1052,29 @@ test('Lmiy fallback accepts only the remaining declared Lvl8 enum values and dec
   assert.deepEqual(decodeAndroidLoginAuthFallbackPayload({
     errors: { isRecoverable: true }
   }), { errors: { isRecoverable: true } });
+  assert.deepEqual(decodeAndroidLoginAuthResponse({
+    type: 'login_start',
+    errors: null
+  }), {
+    type: 'login_start',
+    errors: null
+  });
+  assert.deepEqual(decodeAndroidLoginAuthResponse({
+    type: 'login_start',
+    payload: null,
+    errors: null
+  }), {
+    type: 'login_start',
+    payload: null,
+    errors: null
+  });
+  assert.deepEqual(decodeAndroidLoginAuthResponse({
+    type: 'login_start',
+    payload: { errors: null }
+  }), {
+    type: 'login_start',
+    payload: { errors: null }
+  });
   assert.throws(() => decodeAndroidLoginAuthResponse({
     type: 'unmapped_future_type',
     payload: {}
