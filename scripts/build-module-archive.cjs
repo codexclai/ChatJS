@@ -97,9 +97,16 @@ function createArchive() {
   process.stdout.write('Created dist/ChatJS.tar.gz with ' + includedFiles.length + ' module files.\n');
 }
 
-try {
-  createArchive();
-} catch (error) {
-  process.stderr.write('Unable to build the ChatJS module archive: ' + error.message + '\n');
-  process.exitCode = 1;
+if (require.main === module) {
+  try {
+    createArchive();
+  } catch (error) {
+    process.stderr.write('Unable to build the ChatJS module archive: ' + error.message + '\n');
+    process.exitCode = 1;
+  }
 }
+
+module.exports = Object.freeze({
+  includedFiles: Object.freeze(includedFiles.slice()),
+  createArchive
+});
