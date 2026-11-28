@@ -17,7 +17,7 @@ declare namespace ChatJS {
     cause?: unknown;
   }
 
-  export class ServerSentEventError extends Error {
+  export class ServerSentEventError extends globalThis.Error {
     constructor(message: string, options?: ServerSentEventErrorOptions);
     readonly code: string;
   }
@@ -41,7 +41,7 @@ declare namespace ChatJS {
     cause?: unknown;
   }
 
-  export class ChatJSError extends Error {
+  export class ChatJSError extends globalThis.Error {
     constructor(message: string, options?: ChatJSErrorOptions);
     readonly code: string;
   }
