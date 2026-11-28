@@ -16,6 +16,14 @@ const {
   decodeAndroidLoginAuthTokenExchangePayload,
   decodeAndroidLoginAuthLoginPasskeyPayload,
   decodeAndroidLoginAuthWorkspacePayload,
+  decodeAndroidLoginAuthLookupKeyPayload,
+  decodeAndroidLoginAuthMfaFactor,
+  decodeAndroidLoginAuthMfaChallengePayload,
+  decodeAndroidLoginAuthMfaEnrollPayload,
+  decodeAndroidLoginAuthPushAuthVerificationPayload,
+  decodeAndroidLoginAuthTokenResponsePayload,
+  decodeAndroidLoginAuthErrorPayload,
+  decodeAndroidLoginAuthFallbackPayload,
   AndroidLoginAuthResponseSchemaError
 } = schema;
 
@@ -707,4 +715,345 @@ test('Android LoginAuth response envelope rejects missing, malformed and untrace
     type: 'external_url',
     payload: {}
   }), /AndroidLoginAuthExternalUrlPayload.url is required/);
+});
+
+
+test('lookup_key_authentication payload validates the required errors and optional nested DEVICE_KEY challenge', () => {
+  const source = {
+    errors: { isRecoverable: false, formErrors: ['Retry the challenge'] },
+    deviceKeyChallenge: {
+      type: 'DEVICE_KEY',
+      purpose: 'login',
+      data: {
+        challengeId: 'challenge-id',
+        challenge: 'opaque-challenge',
+        purpose: 'login',
+        issuedAt: 1795880000,
+        expiresAt: 1795880300,
+        signature: 'opaque-signature'
+      },
+      extension: true
+    },
+    extension: { preserved: true }
+  };
+  const decoded = decodeAndroidLoginAuthLookupKeyPayload(source);
+  assert.deepEqual(decoded, source);
+  assert.notEqual(decoded, source);
+  assert.notEqual(decoded.errors, source.errors);
+  assert.notEqual(decoded.deviceKeyChallenge, source.deviceKeyChallenge);
+  assert.notEqual(decoded.deviceKeyChallenge.data, source.deviceKeyChallenge.data);
+  assert.equal(decoded.extension, source.extension);
+  assert.deepEqual(decodeAndroidLoginAuthLookupKeyPayload({
+    errors: {},
+    deviceKeyChallenge: null
+  }), { errors: {}, deviceKeyChallenge: null });
+});
+
+test('lookup_key_authentication rejects missing or nullable required errors and malformed challenge data', () => {
+  for (const [value, pattern] of [
+    [{}, /errors is required/],
+    [{ errors: null }, /errors is required/],
+    [{ errors: false }, /AndroidLoginAuthErrors must be an object/],
+    [{ errors: {}, deviceKeyChallenge: {} }, /\.type is required/],
+    [{
+      errors: {},
+      deviceKeyChallenge: { type: 'DEVICE_KEY', purpose: 'login', data: {} }
+    }, /challengeId is required/],
+    [{
+      errors: {},
+      deviceKeyChallenge: {
+        type: 'DEVICE_KEY', purpose: 'login',
+        data: {
+          challengeId: 'id', challenge: 'challenge', purpose: 'login',
+          issuedAt: Number.MAX_SAFE_INTEGER + 1, expiresAt: 1, signature: 'sig'
+        }
+      }
+    }, /issuedAt must be a safe integer/]
+  ]) {
+    assert.throws(() => decodeAndroidLoginAuthLookupKeyPayload(value), (error) => {
+      assert.ok(error instanceof AndroidLoginAuthResponseSchemaError);
+      assert.equal(error.code, 'CHATGPT_ANDROID_LOGIN_AUTH_INVALID_RESPONSE_SCHEMA');
+      assert.match(error.message, pattern);
+      return true;
+    });
+  }
+});
+
+test('push_auth_verification payload validates optional nullable strings, booleans, errors and Double timestamps', () => {
+  const source = {
+    mfaRequestId: 'mfa-request',
+    challengeMode: 'push',
+    matchNumber: '42',
+    status: 'pending',
+    canUseEmailFallback: false,
+    errors: { formErrors: ['Waiting'] },
+    waitingForDevice: true,
+    pushAuthAttemptId: 'attempt',
+    factorId: 'factor',
+    waitExpiresAt: 1795880200.5,
+    expiresAt: 1795880300,
+    extension: { preserved: true }
+  };
+  const decoded = decodeAndroidLoginAuthPushAuthVerificationPayload(source);
+  assert.deepEqual(decoded, source);
+  assert.notEqual(decoded, source);
+  assert.notEqual(decoded.errors, source.errors);
+  assert.equal(decoded.extension, source.extension);
+  assert.deepEqual(decodeAndroidLoginAuthPushAuthVerificationPayload({
+    mfaRequestId: null,
+    canUseEmailFallback: false,
+    errors: null,
+    waitingForDevice: true,
+    expiresAt: null
+  }), {
+    mfaRequestId: null,
+    canUseEmailFallback: false,
+    errors: null,
+    waitingForDevice: true,
+    expiresAt: null
+  });
+  assert.deepEqual(decodeAndroidLoginAuthPushAuthVerificationPayload({}), {});
+});
+
+test('push_auth_verification rejects malformed non-null members without requiring optional properties', () => {
+  for (const [value, pattern] of [
+    [{ mfaRequestId: 7 }, /mfaRequestId must be a string/],
+    [{ canUseEmailFallback: null }, /canUseEmailFallback must be a boolean/],
+    [{ waitingForDevice: 'true' }, /waitingForDevice must be a boolean/],
+    [{ errors: false }, /AndroidLoginAuthErrors must be an object/],
+    [{ waitExpiresAt: 'soon' }, /waitExpiresAt must be a finite number/],
+    [{ expiresAt: Infinity }, /expiresAt must be a finite number/]
+  ]) {
+    assert.throws(() => decodeAndroidLoginAuthPushAuthVerificationPayload(value), (error) => {
+      assert.ok(error instanceof AndroidLoginAuthResponseSchemaError);
+      assert.equal(error.code, 'CHATGPT_ANDROID_LOGIN_AUTH_INVALID_RESPONSE_SCHEMA');
+      assert.match(error.message, pattern);
+      return true;
+    });
+  }
+});
+
+test('mfa_challenge and mfa_enroll decode their shared factor list and every generated factor branch', () => {
+  const factors = [
+    {
+      factor_type: 'recovery_code',
+      id: 'recovery-id',
+      metadata: { secret: null, extension: true }
+    },
+    {
+      factor_type: 'email',
+      id: 'email-id',
+      metadata: { email: 'test@example.invalid' }
+    },
+    { factor_type: 'totp', id: 'totp-id' },
+    {
+      factor_type: 'sms',
+      id: 'sms-id',
+      metadata: { phoneNumber: '+15555550100', verifiedChannels: ['sms', 'voice'] }
+    },
+    { factor_type: 'passkey', id: 'passkey-id', factorType: 'passkey' },
+    {
+      factor_type: 'future_factor',
+      id: 'fallback-id',
+      factorType: 'future_factor',
+      metadata: {
+        passkeyChallenge: {
+          passkeyRequestOptions: { challenge: 'opaque' },
+          mfaRequestId: 'fallback-mfa',
+          reason: 'additional verification',
+          challengeIssuedAt: 1795880000,
+          challengeExpiresAt: 1795880300,
+          accessiblePasskeyCount: 2
+        }
+      }
+    }
+  ];
+  const source = {
+    factorId: 'selected-factor',
+    factors,
+    errors: { formErrors: ['Choose a factor'] },
+    extension: 'preserved'
+  };
+  const decoded = decodeAndroidLoginAuthMfaChallengePayload(source);
+  assert.deepEqual(decoded, source);
+  assert.notEqual(decoded, source);
+  assert.notEqual(decoded.factors, source.factors);
+  assert.notEqual(decoded.factors[0], source.factors[0]);
+  assert.notEqual(decoded.factors[0].metadata, source.factors[0].metadata);
+  assert.equal(decoded.extension, source.extension);
+  assert.deepEqual(decodeAndroidLoginAuthMfaEnrollPayload({
+    factorId: 'enroll-factor',
+    factors: null,
+    errors: null
+  }), {
+    factorId: 'enroll-factor',
+    factors: null,
+    errors: null
+  });
+  assert.deepEqual(decodeAndroidLoginAuthMfaChallengePayload({
+    factorId: 'challenge-factor'
+  }), { factorId: 'challenge-factor' });
+});
+
+test('MFA factor schemas enforce subtype-specific required, nullable and nested fields', () => {
+  const badValues = [
+    [{ factor_type: 'totp' }, /id is required/],
+    [{ id: 'missing-discriminator' }, /factor_type is required/],
+    [{
+      factor_type: 'recovery_code', id: 'id', metadata: {}
+    }, /secret is required/],
+    [{
+      factor_type: 'email', id: 'id'
+    }, /metadata is required/],
+    [{
+      factor_type: 'email', id: 'id', metadata: { email: null }
+    }, /email must be a string/],
+    [{
+      factor_type: 'sms', id: 'id', metadata: { phoneNumber: 'number', verifiedChannels: [1] }
+    }, /verifiedChannels\[0\] must be a string/],
+    [{
+      factor_type: 'passkey', id: 'id'
+    }, /factorType is required/],
+    [{
+      factor_type: 'future_factor', id: 'id', metadata: { passkeyChallenge: {} }
+    }, /passkeyRequestOptions is required/]
+  ];
+  for (const [value, pattern] of badValues) {
+    assert.throws(() => decodeAndroidLoginAuthMfaFactor(value, 'factor'), (error) => {
+      assert.ok(error instanceof AndroidLoginAuthResponseSchemaError);
+      assert.match(error.message, pattern);
+      return true;
+    });
+  }
+  for (const value of [
+    { factorId: null },
+    { factorId: 'id', factors: {} },
+    { factorId: 'id', factors: [null] },
+    { factorId: 'id', errors: false }
+  ]) {
+    assert.throws(() => decodeAndroidLoginAuthMfaChallengePayload(value), AndroidLoginAuthResponseSchemaError);
+  }
+});
+
+test('token_response payload validates the required nested access and identity tokens', () => {
+  const source = {
+    tokenResponse: {
+      accessToken: 'synthetic-access-token',
+      idToken: 'synthetic-id-token',
+      refreshToken: null,
+      expiresIn: 3600,
+      tokenType: 'Bearer',
+      scope: 'openid profile',
+      earliestRefreshAt: 1795880300,
+      extension: { preserved: true }
+    },
+    extension: 'preserved'
+  };
+  const decoded = decodeAndroidLoginAuthTokenResponsePayload(source);
+  assert.deepEqual(decoded, source);
+  assert.notEqual(decoded, source);
+  assert.notEqual(decoded.tokenResponse, source.tokenResponse);
+  assert.equal(decoded.extension, source.extension);
+  assert.deepEqual(decodeAndroidLoginAuthTokenResponsePayload({
+    tokenResponse: {
+      accessToken: 'synthetic-access-token',
+      idToken: 'synthetic-id-token'
+    }
+  }), {
+    tokenResponse: {
+      accessToken: 'synthetic-access-token',
+      idToken: 'synthetic-id-token'
+    }
+  });
+});
+
+test('token_response rejects missing nested objects and malformed required or optional members', () => {
+  for (const [value, pattern] of [
+    [{}, /tokenResponse is required/],
+    [{ tokenResponse: null }, /tokenResponse is required/],
+    [{ tokenResponse: {} }, /accessToken is required/],
+    [{ tokenResponse: { accessToken: 'a' } }, /idToken is required/],
+    [{
+      tokenResponse: { accessToken: 'a', idToken: 'i', expiresIn: 1.5 }
+    }, /expiresIn must be a signed 32-bit integer/],
+    [{
+      tokenResponse: { accessToken: 'a', idToken: 'i', earliestRefreshAt: Number.MAX_SAFE_INTEGER + 1 }
+    }, /earliestRefreshAt must be a safe integer/],
+    [{
+      tokenResponse: { accessToken: 'a', idToken: 'i', refreshToken: 2 }
+    }, /refreshToken must be a string/]
+  ]) {
+    assert.throws(() => decodeAndroidLoginAuthTokenResponsePayload(value), (error) => {
+      assert.ok(error instanceof AndroidLoginAuthResponseSchemaError);
+      assert.match(error.message, pattern);
+      return true;
+    });
+  }
+});
+
+test('error payload validates its optional nullable fields and exact action enum', () => {
+  const source = {
+    title: 'Sign-in could not continue',
+    description: 'Restart this sign-in attempt',
+    action: 'restart',
+    errors: { formErrors: ['Try again'] },
+    extension: 123
+  };
+  const decoded = decodeAndroidLoginAuthErrorPayload(source);
+  assert.deepEqual(decoded, source);
+  assert.notEqual(decoded, source);
+  assert.notEqual(decoded.errors, source.errors);
+  assert.equal(decoded.extension, source.extension);
+  for (const action of ['restart', 'exit', 'webflow']) {
+    assert.equal(decodeAndroidLoginAuthErrorPayload({ action }).action, action);
+  }
+  assert.deepEqual(decodeAndroidLoginAuthErrorPayload({
+    title: null, description: null, action: null, errors: null
+  }), { title: null, description: null, action: null, errors: null });
+  assert.deepEqual(decodeAndroidLoginAuthErrorPayload({}), {});
+  assert.deepEqual(schema.ANDROID_LOGIN_AUTH_ERROR_ACTIONS, ['restart', 'exit', 'webflow']);
+});
+
+test('error payload rejects malformed members and unrecognized action labels', () => {
+  for (const [value, pattern] of [
+    [{ title: 1 }, /title must be a string/],
+    [{ description: false }, /description must be a string/],
+    [{ action: 'unknown' }, /recognized Android LoginAuth enum value/],
+    [{ errors: false }, /AndroidLoginAuthErrors must be an object/]
+  ]) {
+    assert.throws(() => decodeAndroidLoginAuthErrorPayload(value), (error) => {
+      assert.ok(error instanceof AndroidLoginAuthResponseSchemaError);
+      assert.match(error.message, pattern);
+      return true;
+    });
+  }
+});
+
+test('Lmiy fallback accepts only the remaining declared Lvl8 enum values and decodes its errors payload', () => {
+  assert.deepEqual(schema.ANDROID_LOGIN_AUTH_FALLBACK_TYPES, [
+    'login_or_signup_start', 'login_start', 'create_account_start', 'identity_verification',
+    'reset_password_start', 'reset_password_new_password', 'reset_password_success',
+    'social_token_exchange', 'start_web_flow', 'end', 'legacy_finish_onboarding',
+    'add_email', 'apple_intelligence_start', 'create_account_later',
+    'create_account_later_queued', 'email_otp_send', 'phone_otp_send',
+    'sign_in_with_chatgpt_consent', 'sign_in_with_chatgpt_org', 'sso', 'unknown'
+  ]);
+  for (const type of schema.ANDROID_LOGIN_AUTH_FALLBACK_TYPES) {
+    assert.deepEqual(decodeAndroidLoginAuthResponse({
+      type,
+      payload: { errors: null },
+      errors: null
+    }), {
+      type,
+      payload: { errors: null },
+      errors: null
+    });
+  }
+  assert.deepEqual(decodeAndroidLoginAuthFallbackPayload({
+    errors: { isRecoverable: true }
+  }), { errors: { isRecoverable: true } });
+  assert.throws(() => decodeAndroidLoginAuthResponse({
+    type: 'unmapped_future_type',
+    payload: {}
+  }), /not a recognized Android LoginAuth Lvl8 enum value/);
 });
