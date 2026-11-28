@@ -1125,3 +1125,24 @@ The additional DEX pass confirms that Java HTTPRequestManager is an abstract bas
 This refines the previous transport-boundary report: the HTTP implementation is not visible as an ordinary Java class in the inspected DEX. The next source trace must cross the native manager/factory and the Valdi runtime's NativeHTTPClient injection. The presence of packaged Ktor/OkHttp types is not enough to equate that engine with this bridge.
 
 No app execution or network/account operation occurred. Exact hashes and the DEX method-level findings are appended to ANDROID_CLIENT_PROTOCOL_FINDINGS.md.
+
+
+## Subagent 2 handoff — remaining Android LoginAuth payloads, Lmiy fallback and saved-account failure branches — 2026-11-28
+
+Implemented the six remaining explicit LoginAuth response payload validators in the private android-login-auth-response-schema helper: lookup_key_authentication, push_auth_verification, mfa_challenge, mfa_enroll, token_response and error. The MFA validator includes the source-generated List<Lbi8> factor_type serializer, all five explicit factor branches, the generated default Lzcs0 branch, separate factorType model property and nested recovery/email/SMS/passkey/fallback metadata models. The validators preserve extension properties and distinguish required, optional, nullable and optional-but-non-null fields.
+
+The final Lmiy fallback was also traced rather than guessed. Lam8.b(String)'s default returns Liiy.serializer(); Lhiy is the Lmiy serializer. Lvl8 has 36 exact serial names: the 15 explicit labels and 21 remaining enum labels recorded in ANDROID_CLIENT_PROTOCOL_FINDINGS.md. Lmiy's type is required/non-null, but its payload:Lliy? and root errors:Lql8? are optional/nullable; Lliy.errors is optional/nullable. The response decoder now accepts only the 21 source enum fallback labels and supports omitted/null fallback payloads. Unknown future strings remain rejected.
+
+The transport/service failure and saved-account cleanup branches are now distinguished. com.openai.auth.b.a(Luub1) matches only Lzub1 with integer status 400–499 and exact code account_deactivated. Separately, on typed success, repository a.i checks root Lyl8 metadata for account_deactivated and invokes La0d1.g; a Luub1 result from that delegated saved-account forget operation is logged with “Failed to forget the saved account”. The delegated cleanup is best-effort, not the original typed transport-failure classifier. Neither behavior is implemented as ChatJS account/HTTP runtime.
+
+Commits for this work:
+- ea5f10d401275d963bb7c667910d0ff7b96c73bd — six payload decoders, MFA factor validators, and enum-bound fallback handling.
+- a33cdd715bee158327ae4e68aec128a5041b100b — six-payload and factor/fallback tests.
+- 6ce49de0b29c938fdc46be8ea6e573a6c4ff1971 — corrected the prior envelope test fixture to include the generated required MFA factorId.
+- 52af2599f3ef6553557bb192bd5bf9e3850a0418 — corrected Lmiy fallback payload omission/nullability.
+- e5c4b87107f89dfcb9b164fd64de760f2bce4175 — tests for omitted/null Lmiy fallback payload.
+- a7f62a885ec92d3219ef0c77f3cb12cc28c2d445 — source evidence documentation.
+
+Focused LoginAuth schema tests: 43. GitHub CI run 46167457628 on code-bearing main SHA e5c4b87107f89dfcb9b164fd64de760f2bce4175 passed the full npm check workflow: 178/178 repository tests, lint, generated-state and documentation-link checks, 19-module ChatJS.tar.gz creation, archive extraction and installed CommonJS/ESM consumer smoke tests. The task environment had no local repository checkout, so npm run check was not run directly from this chat's shell. CodeQL for the final test commit was still in progress at the last check; verify its final result before closeout.
+
+No public API, declaration, credential handling, MFA action, account operation, authenticated transport or network call was added. The LoginAuth helper is still private schema validation only. Remaining in-scope Android work includes real authentication/session transport and first-party prerequisites, guest create/refresh/send, and the other Android non-Work workflows; Android Work, Windows/Desktop and Codex CLI remain deferred only for sequencing.
