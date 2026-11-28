@@ -1916,3 +1916,14 @@ Correlated the parser with `Lph8.invokeSuspend` in classes2.dex (method index 43
 
 
 Verification correction — 2026-11-28: CodeQL run 46167457595 for the code-bearing LoginAuth implementation commit e5c4b87107f89dfcb9b164fd64de760f2bce4175 completed successfully. The subsequent main-head docs/state-only commit is aafb9170ebf8551a23c68ed246226f8be4a6d734; CI run 46167748009 passed 178/178 tests, generated project-state and Markdown link checks, 19-module archive build, extraction and installed CommonJS/ESM smoke tests. CodeQL run 46167748035 on that final docs/state-only head was still in progress at this check. The CI artifact 15272208155 was downloaded and inspected: it contains dist/ChatJS.tar.gz (40,550 bytes, SHA-256 a6c5bd24c7e945310e02e73bcc036a60f6afc0249b8c0dffba6869e5d3fbd66d); the 19-file module archive listed and extracted successfully.
+
+
+## 2026-11-28 — Subagent 2: Android LoginAuth final serializer review
+
+- Reviewed the six already-committed response validators and 43 focused tests against the supplied ChatGPT Android 1.2026.321 base APK generated DEX serializers; did not recreate the work.
+- Confirmed Lmiy is a typed fallback with required Lvl8 enum discriminator and optional-nullable payload/errors. The enum has 36 exact wire values: 15 explicit branches and 21 fallback values. The decoder preserves omitted/null fallback payloads and rejects arbitrary future strings.
+- Confirmed the default MFA factor Lzcs0 metadata passkeyChallenge is optional and nullable. Corrected the validator and added omitted/null regression assertions. The nested challenge, when supplied, still requires non-null JSON passkeyRequestOptions and mfaRequestId.
+- Traced Luub1/Lzub1 and La0d1.g: the classifier requires the specialized Lzub1 subtype, status 400–499 and exact account_deactivated code; the separate typed-success metadata branch calls best-effort saved-account cleanup and logs a delegated Luub1 failure. No runtime account operation or error-classification feature was implemented.
+- Commits: 369296bc87974ad095ccf9f5a968d105926b2908, f1abfba38e215bd1cbfb2c233bb4404107acc4f8, e25265d0ec53c47df556755a40243ef4c617d367, e79370fc1c0f7e64fe0f85af0e8138710da761a5, plus subsequent continuation and state synchronization commits.
+- GitHub CI run 46167902046 passed npm run check, 178/178 tests, generated project-state/docs links, archive creation/extraction and installed CommonJS/ESM smoke tests. CodeQL run 46167902038 was pending at the time of this entry; verify its final status. No local npm run check was run because no repository checkout was available in the chat shell.
+- No public API or declaration changed. No credential, MFA action, auth transport, account operation, key access or network request was added.
