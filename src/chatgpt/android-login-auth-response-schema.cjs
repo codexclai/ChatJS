@@ -542,12 +542,11 @@ function decodeAndroidLoginAuthPasskeyChallenge(value, label) {
 
 function decodeAndroidLoginAuthPasskeyFactorMetadata(value, label) {
   const result = requireObject(value, label);
-  if (result.passkeyChallenge === undefined) {
-    throw new AndroidLoginAuthResponseSchemaError(label + '.passkeyChallenge is required.');
-  }
-  result.passkeyChallenge = decodeAndroidLoginAuthPasskeyChallenge(
-    result.passkeyChallenge,
-    label + '.passkeyChallenge'
+  decodeOptionalNullable(
+    result,
+    'passkeyChallenge',
+    label,
+    (item, fieldLabel) => decodeAndroidLoginAuthPasskeyChallenge(item, fieldLabel)
   );
   return result;
 }
@@ -802,11 +801,10 @@ const androidLoginAuthFallbackTypeSet = new Set(ANDROID_LOGIN_AUTH_FALLBACK_TYPE
 
 
 /**
- * Decode the common Lyl8 response envelope and the nested payloads whose
- * generated serializers have been reconstructed. Other known step payloads
- * remain opaque objects until their exact serializers are traced. The final
- * Lmiy fallback is deliberately not guessed: only the 15 explicit wire
- * discriminators observed in Lam8 are accepted here.
+ * Decode the common Lyl8 response envelope. Lam8 has 15 explicit response
+ * serializers; its final Lmiy branch handles the other 21 declared Lvl8 enum
+ * values with an optional-nullable generic payload. Raw values outside the
+ * complete Lvl8 enum remain invalid.
  */
 function decodeAndroidLoginAuthResponse(value) {
   const result = requireObject(value, 'AndroidLoginAuthResponse');
