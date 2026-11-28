@@ -1149,3 +1149,18 @@ No public API, declaration, credential handling, MFA action, account operation, 
 
 
 Verification correction — 2026-11-28: CodeQL run 46167457595 for the code-bearing LoginAuth implementation commit e5c4b87107f89dfcb9b164fd64de760f2bce4175 completed successfully. The subsequent main-head docs/state-only commit is aafb9170ebf8551a23c68ed246226f8be4a6d734; CI run 46167748009 passed 178/178 tests, generated project-state and Markdown link checks, 19-module archive build, extraction and installed CommonJS/ESM smoke tests. CodeQL run 46167748035 on that final docs/state-only head was still in progress at this check. The CI artifact 15272208155 was downloaded and inspected: it contains dist/ChatJS.tar.gz (40,550 bytes, SHA-256 a6c5bd24c7e945310e02e73bcc036a60f6afc0249b8c0dffba6869e5d3fbd66d); the 19-file module archive listed and extracted successfully.
+
+
+## Subagent 2 verification follow-up — Android LoginAuth serializer/nullability review — 2026-11-28
+
+**IDENTITY: ChatJS Subagent 2 — Android API Implementation.**
+
+Reviewed the already-committed six remaining LoginAuth response decoders, 43 focused tests, Lmiy fallback and DEX error-classification findings rather than recreating them. A fresh static DEX pass confirmed:
+- The Lmiy fallback is the typed Lhiy serializer. Its type is the closed 36-value Lvl8 enum; 15 labels use explicit response serializers and the remaining 21 use Lmiy. Its payload:Lliy? and root errors:Lql8? are optional/nullable; Lliy.errors is optional/nullable. The decoder accepts omitted/null fallback payloads and rejects labels outside the enum.
+- The default MFA factor subtype Lzcs0 has optional-nullable metadata:Lycs0?; its nested passkeyChallenge:Lucs0? is also optional/nullable. If supplied, Lucs0 requires non-null passkeyRequestOptions:JsonObject and mfaRequestId:String; reason, timestamps and accessiblePasskeyCount are optional non-null. Corrected the decoder to accept omitted/null passkeyChallenge and added regression assertions.
+- Luub1 is a result failure wrapper carrying Throwable; Lzub1 is a specialized subtype with HTTP status and error fields. com.openai.auth.b.a(Luub1) returns true only after the Lzub1 subtype check, when status is 400–499 and its exact code is account_deactivated. Separately, typed-success repository a.i checks root metadata for account_deactivated and invokes La0d1.g best-effort saved-account cleanup; a delegated Luub1 failure is logged as “Failed to forget the saved account”. Neither error classifier nor account cleanup is implemented as ChatJS runtime behavior.
+- Corrected the findings record for optional-nullable default-factor passkeyChallenge.
+
+Commits in this follow-up: 369296bc87974ad095ccf9f5a968d105926b2908 (decoder nullability/comment), f1abfba38e215bd1cbfb2c233bb4404107acc4f8 (tests), e25265d0ec53c47df556755a40243ef4c617d367 (protocol findings), e79370fc1c0f7e64fe0f85af0e8138710da761a5 (TODO).
+
+GitHub CI run 46167902046 on f1abfba38e215bd1cbfb2c233bb4404107acc4f8 passed npm run check, 178/178 repository tests, docs/state checks, archive build/extraction and installed CommonJS/ESM smoke tests. CodeQL run 46167902038 was in progress at the time of this record; recheck on the final documentation head. No local npm run check was possible because this chat had no repository checkout. No Android app, login, account, key, MFA ceremony or network request was executed.
