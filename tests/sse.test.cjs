@@ -162,37 +162,52 @@ test('aborts a pending read and returns the underlying iterator', async () => {
   assert.equal(returned, true);
 });
 
-test('breaking iteration requests underlying iterator cleanup without waiting for it', async () => {
-  let returned = false;
-  let finishCleanup;
-  const cleanupFinished = new Promise((resolve) => {
-    finishCleanup = resolve;
-  });
+test('breaking iteration returns promptly when iterator.return() never settles', {
+  timeout: 1500
+}, async () => {
+  let firstRead = true;
+  let returnCalled = false;
   const source = {
-    async *[Symbol.asyncIterator]() {
-      try {
-        yield Buffer.from('data: first\n\n');
-        yield Buffer.from('data: second\n\n');
-      } finally {
-        returned = true;
-        finishCleanup();
-      }
+    [Symbol.asyncIterator]() {
+      return {
+        next() {
+          if (firstRead) {
+            firstRead = false;
+            return { value: Buffer.from('data: first\\n\\n'), done: false };
+          }
+          return new Promise(() => {});
+        },
+        return() {
+          returnCalled = true;
+          return new Promise(() => {});
+        }
+      };
     }
   };
 
-  for await (const event of parseServerSentEvents(source)) {
-    assert.equal(event.data, 'first');
-    break;
+  const consume = (async () => {
+    for await (const event of parseServerSentEvents(source)) {
+      assert.equal(event.data, 'first');
+      break;
+    }
+  })();
+
+  let timeout;
+  try {
+    await Promise.race([
+      consume,
+      new Promise((_, reject) => {
+        timeout = setTimeout(
+          () => reject(new Error('Consumer break waited for a non-cooperative iterator.return().')),
+          1000
+        );
+      })
+    ]);
+  } finally {
+    clearTimeout(timeout);
   }
 
-  assert.equal(returned, false, 'the parser must not await asynchronous source cleanup');
-  await Promise.race([
-    cleanupFinished,
-    new Promise((_, reject) => {
-      setTimeout(() => reject(new Error('The source iterator did not finish cleanup.')), 1000);
-    })
-  ]);
-  assert.equal(returned, true);
+  assert.equal(returnCalled, true);
 });
 
 
