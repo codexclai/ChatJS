@@ -1008,3 +1008,17 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Add regression assertions for omitted and explicit-null fallback-factor passkeyChallenge.
 - [x] Verify the exact Lmiy fallback payload omission/nullability and all 21 fallback enum values; preserve fail-closed rejection for labels outside the 36-value Lvl8 enum.
 - [x] Verify the six response DTO families and Luub1/La0d1.g error/cleanup findings against supplied APK DEX and generated serializer descriptors.
+
+
+## 2026-11-28 — Subagent 3 package compatibility and reliability audit
+
+- [x] Correct the named ESM `ChatJS` runtime export to match the ESM declarations.
+- [x] Split NodeNext TypeScript declarations into `.d.mts` and `.d.cts`, and route them through conditional package exports.
+- [x] Add strict ESM/CommonJS TypeScript consumer fixtures and pin the TypeScript compiler as a development-only dependency.
+- [x] Add archive manifest, source-module inclusion, export-target, installed ESM/CommonJS and TypeScript consumer verification to `npm run check`.
+- [x] Correct SSE field-byte accounting so recognized values are not counted twice.
+- [x] Make iterator cleanup requests non-blocking so a stalled `return()` cannot prevent parser cancellation from settling.
+- [x] Add regression cases for UTF-8 exact byte boundaries, non-cooperative read/return and cleanup throws.
+- [ ] Verify the latest main-head CI and CodeQL results; no local npm check or CI success is claimed until observed.
+- [ ] Resolve any NodeNext type-check or archive verification failures reported by CI.
+- [ ] Regenerate and verify project-state files after final CI evidence is available.
