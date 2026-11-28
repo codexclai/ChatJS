@@ -322,7 +322,7 @@
     "The email OTP decoder accepts only the four exact Lqnk0 values observed in the generated enum. Lonk0 has an Llnk0 fallback, but acceptance and normalization of arbitrary unknown discriminator strings are not established.",
     "The Android integrity source result includes a failed-integrity HTTP header and continues the request pipeline with the buffered original body; server rejection/acceptance semantics are not inferred. ChatJS must not claim success or mimic this path without a real authorized Play Integrity provider."
   ],
-  "lastVerifiedCommit": "329c8a72f59360debde0c53eb4c486b0208b1f5c",
-  "lastVerifiedCI": "46168270534",
-  "lastVerifiedCodeQL": "46168270512"
+  "lastVerifiedCommit": "e8da0eb69319d68c51d7567b870c13891bd5c32f",
+  "lastVerifiedCI": "46200899202",
+  "lastVerifiedCodeQL": "46200899242"
 }
