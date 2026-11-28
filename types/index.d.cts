@@ -81,8 +81,6 @@ declare namespace ChatJS {
   export const Client: typeof ChatJSClient;
   export const Error: typeof ChatJSError;
   export const create: typeof createChatJS;
-  export const ServerSentEventError: typeof ServerSentEventError;
-  export const parseServerSentEvents: typeof parseServerSentEvents;
 }
 
 export = ChatJS;
