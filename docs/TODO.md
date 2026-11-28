@@ -847,7 +847,8 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Add and test the private pure `decodeAndroidLoginAuthAboutYouPayload` helper for the source-traced `Lq4`/`Lp4` about_you payload (`errors?: Lql8?`, `fullName?: string` non-null when present); the combined response-schema suite has eight focused tests.
 - [ ] Decode every remaining `Lyl8` step payload serializer; the lookup-key and `about_you` payloads are now mapped, but other branches remain untraced.
 - [x] Establish the exact 21-value Lmiy fallback discriminator set from the closed 36-value Lvl8 enum; reject arbitrary unknown strings.
-- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier and La0d1.g best-effort saved-account cleanup branch.\n- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
+- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier and La0d1.g best-effort saved-account cleanup branch.
+- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
 - [ ] Complete initial account-authorize and first-party next request headers, auth-plugin, first-party integrity, request context and provider-injection tracing.
 - [ ] Trace `Lozc1.lookupKeyAlias` through account `Lel8.key_pair_alias` persistence and native auth-provider closure.
 
