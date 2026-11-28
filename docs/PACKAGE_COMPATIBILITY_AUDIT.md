@@ -30,7 +30,7 @@
 - Added `scripts/test-package-consumers.cjs`, invoked by `npm run check`. It parses the generated archive, verifies the exact manifest, ensures every source `.cjs`/`.mjs` module and package export target is present, extracts into a temporary installed-package layout, loads the CommonJS and ESM surfaces, checks named/default export identity, and compiles both consumer fixtures.
 - Extended the archive with both format-specific declarations. The archive builder exposes its immutable manifest for verification while preserving normal command-line generation behavior.
 - Updated CI to run `npm ci --ignore-scripts --no-audit --no-fund` before checks and to assert the named ESM `ChatJS` binding.
-- Added targeted SSE regression tests for exact UTF-8 byte limits, abort with a permanently pending `next()` and `return()`, and a synchronous cleanup throw that must not replace the parse error.
+- Added targeted SSE regression tests for exact UTF-8 byte limits, abort with a permanently pending `next()` and `return()`, synchronous cleanup throws, and consumer early-break with a never-settling `return()` promise. The early-break test uses a deterministic custom iterator rather than relying on async-generator finalizer scheduling.
 
 ## Test inventory
 
