@@ -823,12 +823,15 @@ function decodeAndroidLoginAuthResponse(value) {
       'AndroidLoginAuthResponse.type is not a recognized Android LoginAuth Lvl8 enum value.'
     );
   }
-  if (result.payload === undefined) {
-    throw new AndroidLoginAuthResponseSchemaError(
-      'AndroidLoginAuthResponse.payload is required.'
-    );
+  if (result.payload === undefined || result.payload === null) {
+    if (!isFallbackType) {
+      throw new AndroidLoginAuthResponseSchemaError(
+        'AndroidLoginAuthResponse.payload is required.'
+      );
+    }
+  } else {
+    result.payload = requireObject(result.payload, 'AndroidLoginAuthResponse.payload');
   }
-  result.payload = requireObject(result.payload, 'AndroidLoginAuthResponse.payload');
   decodeOptionalNullable(result, 'errors', 'AndroidLoginAuthResponse', decodeAndroidLoginAuthErrors);
 
   const payloadDecoders = {
@@ -849,7 +852,9 @@ function decodeAndroidLoginAuthResponse(value) {
     error: decodeAndroidLoginAuthErrorPayload
   };
   const decodePayload = payloadDecoders[result.type] ||
-    (isFallbackType ? decodeAndroidLoginAuthFallbackPayload : undefined);
+    (isFallbackType && result.payload !== undefined && result.payload !== null
+      ? decodeAndroidLoginAuthFallbackPayload
+      : undefined);
   if (decodePayload) {
     result.payload = decodePayload(result.payload);
   }
