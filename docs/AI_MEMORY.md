@@ -614,3 +614,6 @@ Current main CI run 46174954026 failed before tests on a syntax error at `script
 ## 2026-11-29 — Android voice, media and host capability findings (Subagent 1)
 
 The detailed method-level DEX/Valdi record is docs/ANDROID_VOICE_MEDIA_HOST_FINDINGS.md. It traces composer dictation WebSocket/audio capture and batch fallback, separate VoiceService Dictation/Advanced modes, Voice Mode foreground microphone gate and MediaProjection/LiveKit screen share, Read Aloud speech synthesis/MediaSession, FilePickerService/camera permission, authenticated image gallery and image-generation result markers. It records exact known routes/event fields and explicitly leaves unknown serializer, video and image-generation paths unresolved. These are source findings only; no ChatJS voice/media workflows or host adapters are implemented. No app, permission, account or network operation was performed.
+
+
+Subagent 1 follow-up verification on 2026-11-29 confirmed DictationService as a distinct native contract from VoiceService and composer DictationStreamingClient: createSession(options, observer), audio-level/speaking-challenge capability queries, start/stop/cancel/dispose, and transcript/recording/error callbacks. The owner call path and full DTO field names remain unresolved.

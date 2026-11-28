@@ -2004,3 +2004,6 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 - Added ANDROID_VOICE_MEDIA_HOST_FINDINGS.md and cross-references/hand-offs in protocol findings, module inventory, coverage audit, open questions, TODO, CONTINUATION, AI_MEMORY, SESSION_LOG and generated project state.
 - Evidence boundary: no app install/launch, Android permission prompt, camera/microphone/screen capture, account login, ChatGPT network request, transcription, image generation, playback or upload. No user media or credentials were accessed. No ChatJS voice/media implementation or host adapter was added.
 - Verification: DEX indexing and targeted module decompression/hash checks passed; generated project-state synchronization was checked after update. No local npm run check was possible without a repository checkout. Latest pre-investigation main CI run 46200133780 and CodeQL 46200133835 both passed on 88e85fe; rerun on this documentation commit is required.
+
+
+- Additional verification: independently checked the native DictationService, DictationOptions, DictationObserver and DictationSession signatures; distinguished this interface from VoiceService and composer DictationStreamingClient.

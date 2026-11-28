@@ -1237,3 +1237,6 @@ Key verified paths:
 No ChatJS production feature was added. The current implementation remains foundation/private-helper-only; no audio, voice, camera, screen, gallery, image-generation or video workflow is implemented. Do not use Android permission APIs or assume hardware in the portable core. Implement future host-dependent behavior through explicit optional adapters and user consent.
 
 Next: complete the dictation event serializers/codec negotiation, VoiceModeService-to-LiveKit signaling and interruption path, SpeechSynthesisSource field map, camera result-key callsites, video upload boundary, and image-generation invocation/result schema. Then add real portable protocol code, adapters and deterministic/authorized E2E tests.
+
+
+Subagent 1 additionally confirmed the separate native DictationService contract: createSession with DictationOptions/DictationObserver, optional audio-level and speaking-challenge capability queries, and DictationSession start/stop/cancel/dispose plus transcript/recording/error callbacks. This is not interchangeable with VoiceService mode Dictation or composer streaming dictation.

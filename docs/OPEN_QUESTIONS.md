@@ -368,3 +368,6 @@ The targeted Android voice/media method trace is in ANDROID_VOICE_MEDIA_HOST_FIN
 - Image-generation invocation/request schema and complete image_gen conversation result event handling; the recent image gallery is a separate authenticated read path and does not establish the generation endpoint.
 
 No guessed route or schema is permitted. No voice, media, image generation or video workflow is implemented in ChatJS.
+
+
+- Separate DictationService caller/DTO mapping: the native interface and callback list are known, but the owning JS screen, option-field names, speaking-challenge progress fields and exact implementation selected by account/feature flags remain unresolved.

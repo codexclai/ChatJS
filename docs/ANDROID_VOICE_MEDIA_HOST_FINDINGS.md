@@ -89,7 +89,13 @@ The source contains both /backend-api/transcribe and /api/voice/transcribe; Voic
 
 This batch path is distinct from the composer WebSocket path and its WAV fallback. Do not collapse them into one guessed upload protocol.
 
-### 2.4 Account-scoped VoiceService and real-time voice
+### 2.4 Separate DictationService contract
+
+The native DictationService is distinct from the VoiceService session API and exposes createSession(DictationOptions, DictationObserver), getSupportsAudioLevels() and getSupportsSpeakChallenge(). DictationSession exposes start(), stop(), cancel() and dispose(). DictationOptions has the positional shape (String, DictationSpeakingExerciseContext, Boolean); the full field mapping is not recovered.
+
+DictationObserver callbacks are onAudioLevel(double), onCancelled(), onDone(String), onError(DictationError), onRecording(), onSpeakChallengeProgress(String, DictationSpeakChallengeProgress), onStopping() and onTranscript(String). DictationSpeakChallengeProgress contains a list and boolean. The DictationTypes module identifies the speaking_exercise context kind. This proves a dedicated native dictation lifecycle and optional audio-level/speaking-challenge capabilities; the complete JS UI-to-native call path and all DTO field names remain open.
+
+### 2.5 Account-scoped VoiceService and real-time voice
 
 The native interface is explicit:
 
@@ -108,7 +114,7 @@ The injected VoiceServiceConfiguration contains a base URL, header list and cred
 
 The Valdi VoiceService.js wrapper is account-scoped: its module references AccountVoiceService, DictationVoiceService, accountContainerForScope, authenticatedAccountService and dictationService; it tracks active/disposed session state and forwards the transcript/status callbacks above. This requires an active authenticated account scope. It is not a license to reuse account credentials outside the legitimate session service.
 
-### 2.5 Android Voice Mode foreground, route and screen-share lifecycle
+### 2.6 Android Voice Mode foreground, route and screen-share lifecycle
 
 The DEX contains com.openai.voice.webrtc.VoiceModeForegroundService with onCreate, onStartCommand, onTaskRemoved and onDestroy. Its start path checks android.permission.RECORD_AUDIO; it explicitly logs RECORD_AUDIO not granted; not starting FGS and missing RECORD_AUDIO; skipping startForeground. It processes stop commands and notification payload fields including session_mode, muted, notification_activity, screen_share_session, and screen_share_request. On task removal it sends the package-scoped com.openai.voice.action.END broadcast.
 
@@ -125,7 +131,7 @@ This is a verified Android Voice Mode screen-share capability, not an inference 
 
 Voice Mode also has camera state operations (disableCamera, observeCameraPosition, preferredCameraPosition) and a ChatgptVoiceCameraPhotoInput event. The exact camera-frame/photo payload and its conversation insertion method are still open.
 
-### 2.6 Read Aloud, speech synthesis and generic audio playback
+### 2.7 Read Aloud, speech synthesis and generic audio playback
 
 The Valdi SpeechSynthesizer.js wrapper imports OAISpeechSynthesisService from the account container and exposes setSource, play, stop, dispose and releaseSession. Its source validation references language, playbackSpeed and pronunciationHint. The native OAISpeechSynthesisSource constructor has six positional fields (five strings and one double); the complete mapping of all six fields is not recovered.
 
@@ -135,14 +141,14 @@ Native contract:
 - OAISpeechSynthesisSession.play/stop/dispose;
 - observer onStateChanged(OAISpeechSynthesisState);
 - statuses Idle, Loading, Playing;
-- state carries status, a boolean and optional OAISpeechSynthesisError;
+- state carries OAISpeechSynthesisStatus plus a boolean, with a second constructor variant adding OAISpeechSynthesisError;
 - error carries failure stage, message and optional numeric HTTP status.
 
 ReadAloudPlaybackService in classes5.dex receives a MediaSession token, creates a MediaController, registers/unregisters callbacks, exposes transport pause control, and creates a foreground media notification channel named read_aloud_playback. This is Android host playback/notification lifecycle, not the synthesis request schema. Exact synthesis endpoint, audio bytes/URL response, and full state-field names remain unresolved.
 
 The separate native INativeAudioPlayerController interface exposes loadItemWithUrl, play, pause, seek, setRate, setVolume, unload, dispose, and setListener. Listener callbacks include onLoaded(AudioPlayerItemMetadata), onFailure(AudioPlayerError), onPlaybackProgress(double), onPlaybackBufferDurationChanged(double), and onPlaybackEnded. Its direct relationship to Read Aloud or Voice Mode is not established.
 
-### 2.7 Dictation persistence and interruption boundaries
+### 2.8 Dictation persistence and interruption boundaries
 
 The DEX contains DictationHistoryRepository, dictation_history, transcript/recording/waveform/conversation deletion and read operations, and recovery of interrupted WAV recordings. The database schema and retention policy were not reconstructed. Bluetooth routing can fall back to the phone microphone. Voice Mode observes route changes and microphone-service failures; native cleanup releases recording/playback resources and restores audio routing.
 
@@ -246,3 +252,8 @@ Static checks performed in this investigation:
 - Cross-checked the exact interface signatures, method code offsets, routes, callback names, and permission/media API references listed above.
 
 Not performed: Android install/launch, runtime permission prompt, camera/microphone/screen capture, user/account sign-in, ChatGPT network request, transcription, image generation, audio playback, live screen share, or any upload. No user media or credentials were accessed. No ChatJS production implementation or third-party source artifact was added.
+
+
+## 8. DictationService contract clarification — 2026-11-29
+
+The native interface was independently checked in classes2.dex: createSession(DictationOptions, DictationObserver), getSupportsAudioLevels(), and getSupportsSpeakChallenge(). The returned DictationSession exposes start, stop, cancel and dispose. DictationOptions is a three-field positional constructor (String, DictationSpeakingExerciseContext, Boolean). Observer methods are onAudioLevel, onCancelled, onDone, onError, onRecording, onSpeakChallengeProgress, onStopping and onTranscript. The speaking-challenge progress DTO is a list plus boolean. This interface is separate from VoiceService.start and from the composer streaming client path; exact DTO names/field mapping and callsite ownership remain unresolved.

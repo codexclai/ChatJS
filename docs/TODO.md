@@ -1045,3 +1045,6 @@ Never create branches or worktrees. Keep all repository work on main.
 - [ ] Establish whether video/* reaches FilePickerPolicy and upload; identify MP4 recorder ownership outside Persona/obfuscated callers.
 - [ ] Recover image-generation invocation/request schema and complete image_gen conversation result event handling; do not infer a generation route from the gallery.
 - [ ] Design optional Node.js microphone/audio/speech/picker/camera/screen adapters only after the exact portable protocol contracts are established; add deterministic tests and authorized E2E coverage.
+
+
+- [x] Confirm the separate native DictationService.createSession/options/observer/session lifecycle and distinguish it from VoiceService mode Dictation and composer streaming dictation.
