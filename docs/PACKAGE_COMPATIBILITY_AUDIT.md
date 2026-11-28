@@ -53,7 +53,14 @@ The new NodeNext consumers check CJS `import = require`, ESM named/default impor
 
 ## Verification status
 
-**Changes committed to `main`; execution evidence is pending.** In this session the GitHub code/file interface was available, but no local repository checkout or online Desktop Commander device was available. A direct Git transport attempt failed because `github.com` DNS resolution was unavailable. Therefore this report does not claim a local `npm run check`, a successful TypeScript compile, archive extraction, or a green CI run for these latest changes. CI is configured to install the pinned dev dependency and run these checks; verify its result against the final code-bearing main commit.
+**Changes are committed to `main`; full suite and CI verification remain pending.**
+
+- A direct `node --check src/sse.cjs` completed successfully in an isolated Node 22 VM.
+- The exact TypeScript 5.9.3 registry tarball was retrieved and its SHA-512 digest matched the committed package-lock integrity; `tsc --version` reported 5.9.3 after unpacking it in the temporary checkout.
+- The complete `npm ci` and `npm run check` did not complete in the remote VM. The full and focused `node --test` attempts also exceeded the VM execution limit without returning TAP results. The in-process package verifier was then simplified to use the TypeScript compiler API and dynamic ESM import rather than spawning child processes, but this latest verifier itself has not yet been executed.
+- GitHub combined commit status returned no statuses for the latest code head. The available GitHub workflow-run wrapper only returns pull-request-triggered runs, so it did not expose the push-triggered current-main CI run.
+
+Therefore this report does **not** claim that the new regression tests passed, that both TypeScript fixtures compiled, that the tarball verifier completed, or that CI/CodeQL is green. CI is configured to run these gates after installing the pinned dev dependency; inspect the latest main-head workflow before treating compatibility as verified.
 
 ## Remaining risks and handoff
 
