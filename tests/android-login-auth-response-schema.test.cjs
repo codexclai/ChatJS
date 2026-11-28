@@ -690,11 +690,11 @@ test('Android LoginAuth response envelope dispatches only source-explicit types 
 
   assert.deepEqual(decodeAndroidLoginAuthResponse({
     type: 'mfa_challenge',
-    payload: { sourceSpecificFields: ['remain', 'opaque'] },
+    payload: { factorId: 'factor-id', sourceSpecificFields: ['remain', 'opaque'] },
     errors: null
   }), {
     type: 'mfa_challenge',
-    payload: { sourceSpecificFields: ['remain', 'opaque'] },
+    payload: { factorId: 'factor-id', sourceSpecificFields: ['remain', 'opaque'] },
     errors: null
   });
 });
