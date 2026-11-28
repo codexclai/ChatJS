@@ -589,3 +589,11 @@ Subagent 3 corrected an ESM type/runtime mismatch by exposing named `ChatJS` fro
 Two independently identified SSE defects were fixed: field values were counted twice toward the configured event byte cap, and awaiting `iterator.return()` could hang cancellation for a non-cooperative async iterator. The parser now counts each field line once and requests cleanup without awaiting it. This makes parser cancellation prompt but cannot force a source to release resources if it ignores its own cleanup contract.
 
 Detailed findings and test coverage: `docs/PACKAGE_COMPATIBILITY_AUDIT.md`. At handoff, new CI/CodeQL results were not yet verified; do not claim this audit's new checks passed until the latest main head is confirmed green. Generic SSE is not a ChatGPT-specific stream decoder and no Android transport was added.
+
+
+Subagent 3's final compatibility pass also:
+- made the package verifier compile NodeNext fixtures through the TypeScript API and import its extracted ESM consumer in-process;
+- corrected the early-break SSE test to distinguish prompt parser return from eventual source finalization;
+- explicitly bases CommonJS declaration errors on `globalThis.Error` to avoid the exported `ChatJS.Error` namespace member shadowing the global type.
+
+Only a direct Node syntax check of `src/sse.cjs` and the official TypeScript 5.9.3 tarball integrity were verified in the isolated VM. Full npm install/check and node test processes exceeded the VM execution limit; the final in-process verifier was not executed. Latest push CI/CodeQL must be checked before claiming the new tests or consumer type checks passed.
