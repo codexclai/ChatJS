@@ -241,7 +241,7 @@ test('counts each UTF-8 field line once at the maxEventBytes boundary', async ()
   const byteLength = Buffer.byteLength(line, 'utf8');
 
   assert.deepEqual(
-    await collect(byteChunks(line + '\\n\\n'), { maxEventBytes: byteLength }),
+    await collect(byteChunks(line + '\n\n'), { maxEventBytes: byteLength }),
     [{ type: 'message', data: 'café', lastEventId: '' }]
   );
 });
