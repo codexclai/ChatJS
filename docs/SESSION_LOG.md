@@ -2022,3 +2022,12 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 - Added detailed report with artifact hashes and ELF JNI symbol addresses. No ChatJS transport was added because the remaining upload/lifecycle contracts are not fully proved.
 - Fixed package-check blockers discovered during verification: malformed package verifier regex, Node test discovery of a `test-*.cjs` script, and archive declaration expectations. Commits: `cc43b185b84c38029c6cee9c795f2c9cb25b4f0a` and `88e85fe213bc85926f3ed55a0c0c4c9050245879`.
 - Current main `01606873ea071b1cad3b7202bc0b6c252a53b208`: CI `46201103464` and CodeQL `46201103398` succeeded; 181/181 tests, archive 21 files, CommonJS/ESM and NodeNext TypeScript consumer checks passed. Artifact hashes recorded in the native HTTP trace. No local `npm run check` because no repository checkout was available; no app execution or network operation occurred.
+
+
+## 2026-11-29 — final transport trace verification on 00a737e
+
+- Corrected historical trace sections that had described the initial JNI-only stopping point; the report now distinguishes resolved app-level HttpURLConnection paths from remaining stripped C++ and lifecycle gaps.
+- Added exact ELF JNI symbol values/sizes, resolved the separate NativeStreamingHTTPClient module path vs HTTPRequestManager streaming handle, and documented the remaining onUploadStopped/upload-writer/cancellation gaps.
+- Current code-bearing commit: 00a737e5410feba8039e932a45e68dd589d9494a. CI 46203130281 and CodeQL 46203130260 both passed. CI ran npm run check: 181/181 tests, 0 failures; archive/package consumer checks, CommonJS/ESM parity and NodeNext TypeScript consumers passed (TypeScript 5.9.3).
+- Inspected the final CI artifact: ZIP SHA-256 b914d007f407b9b98eff1ce9f4074131c527db51cd1cae88d7eaea8532eccbd5; ChatJS.tar.gz SHA-256 2449fccb1642a394955292959ee351ad6b13bd3d61e0f84c186bd40936fa87e5; 22 TAR entries including root directory, 21 package files.
+- No local checkout was available (GitHub DNS blocked clone), so local npm run check was unavailable. No app install/launch, login, account credentials, Play Integrity exchange or HTTP network request was used. No transport runtime was added.

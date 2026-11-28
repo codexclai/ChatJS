@@ -128,7 +128,7 @@ Its fields/getters are:
 | `body` | `byte[]` |
 | `priority` | `int` |
 
-The byte-array type establishes that the manager boundary accepts already-materialized bytes for this request object. It does not establish who owns/releases the array, whether it is copied, whether it is immutable during the request, or which string encoding the caller used. The headers field's declared Java type is `Object`; the observed `HTTPHeader{name=` string is not enough to infer the full collection shape or duplicate-header behavior.
+The DTO shape alone does not establish ownership or mutation rules. The concrete ordinary adapter traced below retains the original body byte-array reference and copies the String-to-String header Map into a new HashMap. The `headers` field is declared as Object at the interface boundary; the concrete conversion path establishes the Map shape and its duplicate-header limitation.
 
 ### Completion and response
 
@@ -149,22 +149,25 @@ The initial pass recovered only the streaming method signatures. The expanded DE
 
 ## D. Streaming, upload, cancellation and callback semantics
 
-The initial JNI-only pass could not infer these semantics from names alone. The expanded DEX trace below resolves byte-credit download demand, initial upload credit, the `end` marker and callback paths; the remaining edge cases are listed in the updated stopping point.
+The expanded DEX trace resolves the following parts of the Java HTTPRequestManager streaming state machine:
 
-- whether `requestBytes(int)` is a byte-credit count, read-size hint, cumulative offset, or another demand signal;
-- whether demand is one-shot or replenishable, and how it couples to `onData(byte[])`;
-- whether `onData` buffers are copied, borrowed, pooled, or valid only during callback execution;
-- whether `onUploadReady(int)` is byte capacity, chunk size, writable-state marker, or another quantity;
-- what the boolean in `write(byte[], boolean)` means;
-- whether writes can be partial, whether remainders must be retried, and whether writes are queued or backpressured;
-- whether `onUploadStopped` is informational, a request for the caller to stop, or terminal upload state;
-- ordering/serialization guarantees among `onResponse`, data, upload callbacks, and terminal callbacks;
-- whether `onComplete` and `onError` are mutually exclusive and exactly-once;
-- whether cancellation synchronously suppresses callbacks, races with in-flight callbacks, or waits for cleanup;
-- how native manager destruction interacts with outstanding handles and callbacks;
-- how exceptions, platform/network failures, and cancellation map into `onFail(String)` / `onError(String)`.
+- `requestBytes(int)` is positive byte-count download credit. Non-positive values are rejected; positive values are added to available credit.
+- The response reader limits each read to available credit and its 8192-byte buffer, decrements credit by the actual read count, then queues `onData(byte[])`.
+- `onUploadReady(int)` initially supplies 65,536 bytes of upload credit.
+- `write(byte[], boolean)` checks byte credit, copies the array into an `Upload(bytes,end)` record and queues processing. The boolean is the record's `end` marker.
+- The upload worker tracks cumulative bytes and validates the final total against the declared content length.
+- The observed response callback path is `onResponse` followed by zero or more `onData` calls and a terminal `onComplete()` or `onError(String)` dispatch. Cancellation marks the handle closed, clears credits, detaches connection/stream references and schedules cleanup.
 
-The exported JNI methods prove cross-language call points, not their state machine. No callback order, byte unit, boolean meaning, terminal guarantee, or cancellation guarantee is inferred.
+Still unresolved, and not to be inferred from method names:
+
+- the exact final OutputStream write helper and every upload-credit replenishment transition;
+- no Java DEX callsite for `onUploadStopped()` was located, despite the listener interface declaring it;
+- whether the upload queue's terminal `end` marker always leads to an upload-stopped callback;
+- exact exactly-once terminal callback guarantees and races between read/write workers, cancellation and callbacks;
+- native manager destruction behavior with outstanding handles;
+- the exact mapping of all platform failures into the callback error strings.
+
+The exported JNI methods prove cross-language call points, not these remaining lifecycle guarantees.
 
 ## E. Transport configuration and Ktor separation
 
@@ -195,7 +198,7 @@ Then trace request DTO conversion and the streaming state machine before designi
 
 Static package inspection only: no app install/launch, login, account, credential, Play Integrity exchange, or network request. No source artifacts were committed.
 
-The repository had no local checkout in this session, and shell Git access previously failed because GitHub DNS was unavailable. Current-main CI run `46174954026` on `dedf64ce046d3402c0f750f515b241b90ddfe393` is **failing before tests**: `scripts/test-package-consumers.cjs:162` has `SyntaxError: Unexpected token ','` during lint syntax-check. Paired CodeQL run `46174953974` passed. This is a current-main verification blocker outside this native-transport documentation change; do not treat project check as green until repaired and rerun.
+The repository had no local checkout in this session, and shell Git access previously failed because GitHub DNS was unavailable; therefore local `npm run check` could not be run. The final code-bearing snapshot `00a737e5410feba8039e932a45e68dd589d9494a` passes GitHub Actions CI run `46203130281` and CodeQL run `46203130260`. CI executed `npm run check`: 181/181 tests passed, 0 failed; the archive manifest/build and installed CommonJS/ESM parity passed; NodeNext TypeScript consumer checks passed with TypeScript 5.9.3. The downloaded CI artifact ZIP is SHA-256 `b914d007f407b9b98eff1ce9f4074131c527db51cd1cae88d7eaea8532eccbd5`; its contained `ChatJS.tar.gz` is SHA-256 `2449fccb1642a394955292959ee351ad6b13bd3d61e0f84c186bd40936fa87e5`. The TAR has 22 entries: the root directory plus 21 package files. The archive was extracted and inspected; it contains the expected ESM, CommonJS, TypeScript declaration and Android policy modules.
 
 
 

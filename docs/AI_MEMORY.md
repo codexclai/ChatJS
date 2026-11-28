@@ -626,3 +626,10 @@ The app-level Android transport under ordinary Valdi `NativeHTTPClient`, Java `N
 Ordinary `Lvqy` requests disable redirects and use 30-second connect/read timeouts; response bodies are buffered. The distinct NativeStreamingHTTPClient factory returns `Lv781`, which schedules `Lh881` on a cached thread pool, uploads a complete byte array and streams response data in 8192-byte callbacks. The separate `Lg881` HTTPRequestManager stream handle uses byte-credit download demand and 65,536-byte upload credit. OAuth Ktor remains separate. See `ANDROID_NATIVE_HTTP_MANAGER_TRACE.md` for DTOs, DEX/JNI evidence, hashes, and exact remaining blockers. Do not implement a transport until upload, terminal callback and cancellation behavior are proven.
 
 Current main `01606873ea071b1cad3b7202bc0b6c252a53b208` CI `46201103464` and CodeQL `46201103398` passed; 181 tests and the 21-file archive/package consumer checks are green.
+
+
+## Verified Android transport trace — 2026-11-29
+
+The app-level Android Valdi HTTP paths are source-traced to java.net.HttpURLConnection. Ordinary NativeHTTPClient manager requests, the Java NativeStreamingHTTPClient module, and the separate HTTPRequestManager streaming handle are distinct paths; OAuth Ktor remains separate. Runtime injection, DTOs, timeout/redirect settings, response buffering/chunking, byte-credit demand and upload credit are recorded in docs/ANDROID_NATIVE_HTTP_MANAGER_TRACE.md. Remaining blockers: stripped C++ factory internals, HTTPRequestManager streaming upload writer/re-credit and onUploadStopped, callback/cancellation races, ordinary response InputStream closure, and Android OS URLConnection internals.
+
+Verified code-bearing snapshot 00a737e5410feba8039e932a45e68dd589d9494a: CI 46203130281 and CodeQL 46203130260 passed; 181/181 tests, 21-file archive and package consumer checks passed. Artifact ZIP SHA-256 b914d007f407b9b98eff1ce9f4074131c527db51cd1cae88d7eaea8532eccbd5; TAR SHA-256 2449fccb1642a394955292959ee351ad6b13bd3d61e0f84c186bd40936fa87e5.
