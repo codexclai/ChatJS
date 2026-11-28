@@ -212,15 +212,12 @@ async function* parseServerSentEvents(source, options = {}) {
     }
 
     if (field === 'data') {
-      addEventBytes(value);
       dataLines.push(value);
     } else if (field === 'event') {
-      addEventBytes(value);
       eventType = value;
     } else if (field === 'id') {
       if (!value.includes('\0')) {
-        addEventBytes(value);
-        lastEventId = value;
+          lastEventId = value;
       }
     } else if (field === 'retry' && /^[0-9]+$/.test(value)) {
       const parsed = Number(value);
