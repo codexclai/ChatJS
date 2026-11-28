@@ -99,7 +99,7 @@ Parses an AsyncIterable<Uint8Array> as a Server-Sent Events stream and returns a
       retry: 1000 // present when a valid retry field has been received
     }
 
-It handles incremental UTF-8 decoding, split line endings, multiline data fields, persistent event IDs and retry values, comments and unknown fields. options.signal aborts a pending read; maxLineLength and maxEventBytes bound parser memory (defaults: 1 MiB and 8 MiB). The parser closes the underlying iterator when iteration is cancelled.
+It handles incremental UTF-8 decoding, split line endings, multiline data fields, persistent event IDs and retry values, comments and unknown fields. options.signal aborts a pending read; maxLineLength and maxEventBytes bound parser input (defaults: 1 MiB and 8 MiB), with each UTF-8 field line counted once toward the event limit. On cancellation, parse failure, or early consumer close, the parser requests the underlying iterator's return() method without waiting for it to settle. This keeps cancellation prompt for stalled/non-cooperative iterators; the source still must cooperate with return()/its own abort mechanism to release resources it controls.
 
 This is not a ChatGPT connection, reconnection policy, authentication mechanism or product-specific event decoder. The caller must perform an explicit authorized request and pass its response body stream to the parser.
 
@@ -149,7 +149,7 @@ Errors must not expose credentials or private user content. Expand the error cat
 
 ## Module formats and TypeScript
 
-CommonJS exposes `ChatJS.Client`, `ChatJS.Error`, and `ChatJS.create`. ESM exposes named exports `ChatJSClient`, `ChatJSError`, `createChatJS`, `ServerSentEventError`, `parseServerSentEvents` and a default ChatJS object. TypeScript declarations are provided in `types/index.d.ts`.
+CommonJS exposes `ChatJS.Client`, `ChatJS.Error`, `ChatJS.create`, `ChatJS.ServerSentEventError` and `ChatJS.parseServerSentEvents`. ESM exposes a default ChatJS object and named exports `ChatJS`, `ChatJSClient`, `ChatJSError`, `createChatJS`, `ServerSentEventError` and `parseServerSentEvents`. TypeScript uses format-specific `types/index.d.cts` (CommonJS `import = require`) and `types/index.d.mts` (ESM named/default imports) declarations through the conditional export map; `types/index.d.ts` remains the legacy fallback. Strict NodeNext ESM and CommonJS consumer fixtures compile as part of `npm run check`.
 
 ## Distribution archive
 
@@ -159,7 +159,7 @@ Run:
 npm run archive
 ```
 
-This creates `dist/ChatJS.tar.gz`. The archive contains only distributable module files and excludes project documentation, tests, GitHub configuration, and private reference archives. CI verifies it, extracts it, tests CommonJS/ESM loading, and uploads it as a workflow artifact. It is not a numbered release.
+This creates `dist/ChatJS.tar.gz`. The archive manifest includes every tracked `src/**/*.cjs` and `src/**/*.mjs` module, package metadata, the public guide, license and all three TypeScript declaration files. `npm run test:package` checks the exact archive file list, verifies every package export target is present, extracts the package into a temporary consumer, tests installed CommonJS/ESM export parity, and compiles strict NodeNext ESM/CommonJS fixtures. CI installs the pinned TypeScript development dependency with `npm ci`, runs the complete check, repeats installed-module smoke tests, and uploads the archive as a workflow artifact. The archive excludes tests, GitHub configuration and private reference packages. It is not a numbered release.
 
 ## Engineering and privacy principles
 
