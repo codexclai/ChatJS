@@ -609,3 +609,8 @@ The Android Valdi HTTP investigation establishes the Java factory/provider regis
 Exact stopping point, hashes, JNI symbols and unresolved provider/engine/body/backpressure/callback/cancellation/configuration questions: `ANDROID_NATIVE_HTTP_MANAGER_TRACE.md`. Do not equate packaged OkHttp/Ktor with the Valdi engine; OAuth Ktor remains separate. No ChatJS transport was added because the real behavior is not yet traced.
 
 Current main CI run 46174954026 failed before tests on a syntax error at `scripts/test-package-consumers.cjs:162`; CodeQL 46174953974 passed. No local npm check was possible in the isolated source-inspection session. This remains a package-verification blocker.
+
+
+## 2026-11-29 — Android voice, media and host capability findings (Subagent 1)
+
+The detailed method-level DEX/Valdi record is docs/ANDROID_VOICE_MEDIA_HOST_FINDINGS.md. It traces composer dictation WebSocket/audio capture and batch fallback, separate VoiceService Dictation/Advanced modes, Voice Mode foreground microphone gate and MediaProjection/LiveKit screen share, Read Aloud speech synthesis/MediaSession, FilePickerService/camera permission, authenticated image gallery and image-generation result markers. It records exact known routes/event fields and explicitly leaves unknown serializer, video and image-generation paths unresolved. These are source findings only; no ChatJS voice/media workflows or host adapters are implemented. No app, permission, account or network operation was performed.

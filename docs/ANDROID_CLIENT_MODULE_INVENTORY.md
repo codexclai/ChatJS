@@ -185,3 +185,8 @@ Prioritize remaining Android non-Work modules by product surface, then disassemb
 ## Android manifest cross-reference — 2026-11-28
 
 A separate static parse of the supplied base APK's compiled AndroidManifest.xml verified package/version/SDK metadata, 87 distinct permission declarations (43 Health Connect permissions), nine declared hardware/graphics features, and 44 first-party application components (12 marked exported). These are package declarations, not proof of runtime grants, active feature availability, or a complete workflow. See [ANDROID_MANIFEST_FINDINGS.md](ANDROID_MANIFEST_FINDINGS.md) for source hashes, grouped permissions, selected components, evidence limits, and follow-up work.
+
+
+## Android voice/media method-trace cross-reference — 2026-11-29
+
+The targeted method-level investigation now connects oai_voice_service, oai_platform_services, audio_player, oai_file_picker, oai_attachments, oai_conversation, and chatgpt_services to native DEX contracts and callsites. See ANDROID_VOICE_MEDIA_HOST_FINDINGS.md for exact method descriptors, routes, callback/state contracts, host permission gates, image gallery validation, and the unresolved video/image-generation boundaries. This is source evidence only; no ChatJS media workflow is implemented.

@@ -148,3 +148,8 @@ Subagent 4 found that `buildAndroidAuthenticatedRequestHeaders` accepted any str
 ### Subagent 1 Android package manifest investigation
 
 The new `ANDROID_MANIFEST_FINDINGS.md` statically records the public APK manifest: 87 permission declarations (43 Health Connect permissions), nine declared hardware/graphics features and 44 first-party application components (12 exported). These are package declarations, not proof of runtime grants, service calls, entitlement or ChatJS capability. The findings explicitly do not impose Android permissions or hardware assumptions on portable ChatJS.
+
+
+## Audit addendum — Android voice/media host trace — 2026-11-29 — Subagent 1
+
+Subagent 1 traced composer dictation streaming and fallback, separate VoiceService modes, native audio cleanup, Read Aloud MediaSession/speech-synthesis contracts, camera/file-picker host interfaces, Voice Mode microphone foreground gating and the MediaProjection/LiveKit screen-share path. It also recovered authenticated generated-image gallery routes and response validators. These findings add source trace coverage, not ChatJS implementation: no voice/audio, camera, picker, screen-share, image-generation or gallery workflow exists in the Node.js runtime. Generic video attachment support remains unverified. Full method references and evidence limits: ANDROID_VOICE_MEDIA_HOST_FINDINGS.md.

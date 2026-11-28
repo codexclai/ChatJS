@@ -1023,3 +1023,25 @@ Never create branches or worktrees. Keep all repository work on main.
 - [ ] Verify the latest main-head CI and CodeQL results; no local npm check or CI success is claimed until observed.
 - [ ] Resolve any NodeNext type-check or archive verification failures reported by CI.
 - [ ] Regenerate and verify project-state files after final CI evidence is available.
+
+
+## Android voice, media and host capability method trace — 2026-11-29 (Subagent 1)
+
+- [x] Re-extract the supplied XAPK/base APK and verify the previously recorded source hashes.
+- [x] Index all ten base-APK DEX files and inspect method-level callsites for voice, dictation, audio, read-aloud, camera, picker, screen-share and image-generation-related paths.
+- [x] Trace composer DictationStreamingClient WebSocket path, subprotocol, audio-codec negotiation, session-start fields, audio send, flush/close and final-transcript requirement.
+- [x] Trace AudioRecord StreamingAudioCapture setup/read/cleanup and the WAV/batch fallback when streaming is unavailable or not ready.
+- [x] Trace separate VoiceService Dictation-mode MediaRecorder lifecycle, M4A multipart fields and transcription path strings.
+- [x] Trace VoiceService modes, capabilities, listener callbacks, advanced-mode host/WebRTC prerequisites and AudioRecord/AudioTrack cleanup/mute control.
+- [x] Trace VoiceModeForegroundService RECORD_AUDIO gate, notification/session extras, service termination and MediaProjection/LiveKit screen-share components.
+- [x] Trace Read Aloud speech-synthesis native contracts, MediaSession/notification lifecycle and generic AudioPlayer interface.
+- [x] Trace FilePickerService, EmbeddedMediaPickerSession, RecentPhotoPickerSession and Camera permission consumer; inspect camera result-key and selfie denial evidence.
+- [x] Trace authenticated image gallery routes, bootstrap/gallery response validators, conversation image download constraints and image-generation result markers.
+- [x] Record the video boundary: a video/* module marker and MP4 recorder exist, but generic ChatGPT composer video attachment support is not verified.
+- [ ] Decode the full DictationStreamingClient serialized request/event DTOs, final transcript schema, codec negotiation, WebSocket authentication and reconnect/cancellation ordering.
+- [ ] Complete VoiceModeService-to-LiveKit call graph, SDP/token signaling routes, audio focus/phone interruption handling and resume/termination races.
+- [ ] Resolve all SpeechSynthesisSource positional fields, state boolean meaning, synthesis transport and ReadAloudPlaybackService linkage.
+- [ ] Trace camera result-key owners and embedded picker permission/result/cancel callbacks to their concrete product surfaces.
+- [ ] Establish whether video/* reaches FilePickerPolicy and upload; identify MP4 recorder ownership outside Persona/obfuscated callers.
+- [ ] Recover image-generation invocation/request schema and complete image_gen conversation result event handling; do not infer a generation route from the gallery.
+- [ ] Design optional Node.js microphone/audio/speech/picker/camera/screen adapters only after the exact portable protocol contracts are established; add deterministic tests and authorized E2E coverage.

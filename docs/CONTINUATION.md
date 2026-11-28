@@ -1217,3 +1217,23 @@ Decoded ordinary request DTO: `HTTPRequest(String url, String method, Object hea
 The concrete Android manager/provider, full response and streaming DTO fields, body ownership, demand units, upload boolean, callback sequencing, terminal guarantees, cancellation races and engine configuration remain unresolved. Ktor/OkHttp presence is not proof of a shared Valdi engine; OAuth Ktor remains separate. No ChatJS transport implementation was added.
 
 Verification: no local checkout was available. Current-main CI run `46174954026` on `dedf64ce046d3402c0f750f515b241b90ddfe393` fails in `scripts/test-package-consumers.cjs:162` with `SyntaxError: Unexpected token ','` before tests; CodeQL run `46174953974` passed. No local `npm run check` or archive build was run in this session. No app execution, account use, credentials, Play Integrity operation or network request occurred.
+
+
+## Handoff — Android voice, media and host capability method trace — 2026-11-29
+
+**IDENTITY: ChatJS Subagent 1 — Android Source Investigation.**
+
+Subagent 1 performed a new static method-level DEX/Valdi investigation; the previous manifest census was not repeated. Detailed source references, hashes, method descriptors/code offsets, request/event facts, host interfaces, consent requirements and evidence limits are in docs/ANDROID_VOICE_MEDIA_HOST_FINDINGS.md.
+
+Key verified paths:
+- Composer dictation: /backend-api/dictation/v2/stream, Sec-WebSocket-Protocol: chatgpt-dictation, negotiated audio-codec response header, AudioRecord streaming capture, session.start / audio.flush / session.close, server closed-state wait, final transcript requirement and WAV/batch fallback.
+- Separate VoiceService Dictation mode: MediaRecorder M4A recording and multipart dictation_session_id, attempt_id, file transcription request; both /backend-api/transcribe and /api/voice/transcribe strings are present.
+- Advanced VoiceService mode requires an injected Android WebRTC transport and active host Activity; VoiceSession status/transcript/audio-level callbacks and native AudioRecord/AudioTrack cleanup are traced.
+- Android Voice Mode has a RECORD_AUDIO foreground-service gate and a user-mediated MediaProjection/LiveKit screen-share path; screen sharing is tied to VoiceModeService state and screen-share notification extras, not inferred from manifest declarations.
+- Read Aloud uses account-scoped OAISpeechSynthesisService plus a MediaSession/foreground notification host service; generic AudioPlayer controller contract is separate.
+- FilePickerService/EmbeddedMediaPicker/RecentPhotoPicker interfaces, camera permission checks, image gallery routes/validators and image-generation result markers are documented.
+- video/* and a native MP4 recorder were found, but a generic composer video upload path was not established. No image-generation request schema/endpoint was recovered.
+
+No ChatJS production feature was added. The current implementation remains foundation/private-helper-only; no audio, voice, camera, screen, gallery, image-generation or video workflow is implemented. Do not use Android permission APIs or assume hardware in the portable core. Implement future host-dependent behavior through explicit optional adapters and user consent.
+
+Next: complete the dictation event serializers/codec negotiation, VoiceModeService-to-LiveKit signaling and interruption path, SpeechSynthesisSource field map, camera result-key callsites, video upload boundary, and image-generation invocation/result schema. Then add real portable protocol code, adapters and deterministic/authorized E2E tests.

@@ -2780,3 +2780,10 @@ Evidence: supplied Android 1.2026.321 XAPK SHA-256 22923301cf5fdd01adb0334fcb98c
 ## Detailed Android native HTTP manager trace — 2026-11-29 — Subagent 4
 
 The follow-up investigation has been expanded into [ANDROID_NATIVE_HTTP_MANAGER_TRACE.md](ANDROID_NATIVE_HTTP_MANAGER_TRACE.md). It adds the exact Java `HTTPRequest` constructor/fields, `ModuleFactoryRegistry` and `StreamingHTTPClientNativeModuleFactoryImpl` registration types, the `HTTPRequestManager$CppProxy` native-pointer delegation, ARM64 JNI exports and native C++ retained Valdi/Djinni factory/proxy type names. The concrete manager provider, engine selection, response DTO fields, body ownership, streaming demand units, upload boolean semantics, callback ordering/terminal behavior, cancellation races and transport configuration remain unresolved. No ChatJS transport implementation was added.
+
+
+## 2026-11-29 — Android voice, media and host capability method trace — Subagent 1
+
+Subagent 1 added ANDROID_VOICE_MEDIA_HOST_FINDINGS.md with DEX method/code-item traces and Valdi module evidence. Key verified additions: composer dictation WebSocket path /backend-api/dictation/v2/stream, chatgpt-dictation subprotocol and audio-codec negotiation; AudioRecord capture/read loop and batch fallback; separate MediaRecorder batch dictation multipart fields dictation_session_id, attempt_id, file and transcription paths; VoiceService mode/callback contracts; Read Aloud MediaSession and speech-synthesis service; FilePickerService camera/recent-photo interfaces; Voice Mode RECORD_AUDIO foreground gate and user-consented MediaProjection/LiveKit screen-share path; authenticated image-gallery routes and validators.
+
+The evidence explicitly stops short of a full dictation event serializer, advanced-voice signaling route, complete speech-synthesis DTO, generic video attachment support, or image-generation request schema. The video/* string and MP4 recorder were not promoted into a verified general video upload workflow. No Android runtime or account operation occurred and no ChatJS voice/media implementation was added.

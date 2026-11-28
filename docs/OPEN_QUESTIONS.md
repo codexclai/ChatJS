@@ -354,3 +354,17 @@ The DEX/native pass now establishes the `ModuleFactoryRegistry.registerModuleFac
 The ordinary request DTO is partly decoded: `HTTPRequest(String url, String method, Object headers, byte[] body, int priority)`. Complete response/streaming DTO contracts and the actual concrete manager provider remain untraced. The native binary is stripped, so retained type names do not establish whether the engine is OkHttp, Ktor, Cronet, HttpURLConnection or custom native code. See [ANDROID_NATIVE_HTTP_MANAGER_TRACE.md](ANDROID_NATIVE_HTTP_MANAGER_TRACE.md) for hashes, JNI symbols and exact boundaries.
 
 Still open: exact app-host/provider wiring and Context use; concrete manager/delegate; response DTO and body ownership; request header representation; `requestBytes(int)` demand units; `onUploadReady(int)` and `write(byte[], boolean)` semantics; partial writes/backpressure; callback order and terminal exclusivity; cancellation/cleanup races; and redirect/TLS/proxy/timeout/pooling/body lifecycle. Keep OAuth Ktor and Valdi HTTP separate unless source proves a shared engine. No transport implementation is currently safe to add.
+
+
+## Android voice, image and video call paths — 2026-11-29 — Subagent 1
+
+The targeted Android voice/media method trace is in ANDROID_VOICE_MEDIA_HOST_FINDINGS.md. Still unresolved:
+
+- Exact DictationStreamingClient serializer payloads, final-transcript event schema, codec selection, WebSocket auth headers, reconnect and cancellation races.
+- Full VoiceModeService-to-LiveKit call graph, exact SDP/token routes, host Activity requirements, audio focus/interruption handling and session resume semantics.
+- Complete six-field SpeechSynthesisSource mapping, state boolean meaning, synthesis transport and relationship to ReadAloudPlaybackService.
+- Concrete camera result-key callers, runtime permission request callbacks, EmbeddedMediaPicker failure/cancellation ordering and exact file-picker numeric limits.
+- Whether the video/* marker reaches FilePickerPolicy and upload; actual ownership of the MP4 recorder outside Persona/obfuscated callers; video processing/result schema.
+- Image-generation invocation/request schema and complete image_gen conversation result event handling; the recent image gallery is a separate authenticated read path and does not establish the generation endpoint.
+
+No guessed route or schema is permitted. No voice, media, image generation or video workflow is implemented in ChatJS.
