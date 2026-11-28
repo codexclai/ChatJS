@@ -6,14 +6,15 @@
 
 ## Result
 
-The investigation advances the transport trace from a generic injected interface to a specific **Valdi/Djinni C++ ↔ Java JNI proxy boundary**. It does **not** identify the concrete Android HTTP engine or fully reconstruct the native manager's runtime injection, request/response conversion, or streaming lifecycle.
+The expanded DEX trace identifies the app-level Android transport as **Java `java.net.HttpURLConnection`** for the ordinary `NativeHTTPClient` manager path, the Valdi `NativeStreamingHTTPClient` module, and the separate `HTTPRequestManager` streaming-handle path. It also traces the Android application-context bootstrap, manager registration into the Valdi runtime, Java module factory and the main request/response conversion paths. The C++ `HTTPRequestManagerModuleFactory` implementation itself remains opaque because the shipped native library is stripped.
 
 The available evidence rejects several unsupported assumptions:
 
-- Java `HTTPRequestManager` is abstract for ordinary requests and is not the implementation.
-- `HTTPRequestManager$CppProxy` delegates to native JNI entry points; it does not implement sockets or an HTTP stack in Java.
-- The ARM64 library retains Valdi/Djinni factory and proxy type names, but its stripped internal C++ symbols do not expose the concrete manager implementation.
-- Packaged Ktor/OkHttp classes, including `OkHttpEngineContainer`, do not prove that Valdi's manager uses OkHttp.
+- Java `HTTPRequestManager` is abstract, but the app supplies a concrete obfuscated Java subclass (`Luhs`) through the Valdi runtime manager setter.
+- The ordinary manager adapter converts requests to a worker (`Lvqy`) that calls `URL.openConnection()` and `HttpURLConnection` directly.
+- The Valdi `NativeStreamingHTTPClient` factory returns a Java module (`Lv781`) that creates `NativeStreamingHTTPRequest` workers (`Lh881`); these also use `HttpURLConnection` directly.
+- The separate `HTTPRequestManager.performStreamingRequest` implementation (`Lg881`) also uses `HttpURLConnection`, with a byte-credit response reader and a separate upload-credit queue.
+- No app-level `OkHttpClient` or Ktor `HttpClient` call appears in these traced methods. Android's platform implementation behind `HttpURLConnection` may vary by OS version; this does not establish a direct app-level OkHttp integration.
 - The OAuth refresh path's injected Ktor `HttpClient` remains a separately traced transport boundary. No shared engine or shared client instance has been demonstrated.
 
 No ChatJS transport component was added. The unresolved behavior is material to correctness, so an implementation would currently be guesswork.
@@ -31,6 +32,8 @@ The investigation used the supplied local XAPK and its ARM64 split; no third-par
 | `assets/oai_authentication_session.valdimodule` | 19,789 bytes | `a3b7765647294591c4a4ec47daeed4db47aa740c48e7bb8e6f380610895032e8` |
 | `classes.dex` | 9,671,116 bytes | `ba3ad33e7341f5c63febca8cfe9c53697f0c58f30fcf919361c0d14f61d5f89c` |
 | `classes2.dex` | 9,475,272 bytes | `aae7493e3716d33b94af3c707acfd201fe0e8bbf3a34e56ad06d0e67af0a490a` |
+| `classes3.dex` | 8,497,620 bytes | `a43eb36ac99429790d5205e9796d88752b5bf0444de7df6eec1907a114063e37` |
+| `classes4.dex` | 13,680,548 bytes | `a9fea19ad93d2d6e48bbb6605df2d538bdd8d01a54db30374d484369ce9c6643` |
 | `classes8.dex` | 8,651,128 bytes | `e678fd49b6bb24c674ce2f775bfb4c9c1bc2d2040cc7f280fa99800b77c35897` |
 | `lib/arm64-v8a/libopenai_xplat_export.so` | 8,817,776 bytes | `938cee4f9e128d5a5ae72b15903242482d4a825b6cf68d6718be40aeb6fc965a` |
 
@@ -92,7 +95,7 @@ The supplied `libopenai_xplat_export.so` exports these exact JNI entry points:
 - `Java_com_snapchat_client_valdi_1core_HTTPStreamingRequestListener_00024CppProxy_native_1onUploadStopped`
 - `Java_com_snapchat_client_valdi_1core_HTTPStreamingRequestListener_00024CppProxy_native_1onComplete`
 - `Java_com_snapchat_client_valdi_1core_HTTPStreamingRequestListener_00024CppProxy_native_1onError`
-- `Java_com_snapchat_client_valdi_core_ModuleFactoriesProvider_00024CppProxy_native_1createModuleFactories`
+- `Java_com_snapchat_client_valdi_1core_ModuleFactoriesProvider_00024CppProxy_native_1createModuleFactories`
 
 The native string table retains these C++ type names:
 
@@ -191,3 +194,119 @@ Then trace request DTO conversion and the streaming state machine before designi
 Static package inspection only: no app install/launch, login, account, credential, Play Integrity exchange, or network request. No source artifacts were committed.
 
 The repository had no local checkout in this session, and shell Git access previously failed because GitHub DNS was unavailable. Current-main CI run `46174954026` on `dedf64ce046d3402c0f750f515b241b90ddfe393` is **failing before tests**: `scripts/test-package-consumers.cjs:162` has `SyntaxError: Unexpected token ','` during lint syntax-check. Paired CodeQL run `46174953974` passed. This is a current-main verification blocker outside this native-transport documentation change; do not treat project check as green until repaired and rerun.
+
+
+## Expanded trace — concrete manager, module factories and Java transport
+
+### A. Runtime/context wiring and module registration
+
+The app bootstrap path is now traced to the following DEX methods:
+
+1. Obfuscated bootstrap class `Lb6.a()` obtains the supplied Android `Context`, calls `Context.getApplicationContext()` and, where applicable, `ContextWrapper.getBaseContext()`, then calls `com.snap.valdi.modules.ModuleFactoryRegistry.registerModuleFactoriesFromContext(Context)`.
+2. `Lb6.a()` constructs the Valdi runtime/view-manager owner `Lbqd1(Context, ...)`.
+3. `Lbqd1.<init>` creates an `HTTPRequestManager` router (`Luhs`), creates a second `Luhs` manager instance, and adds two `Lshs` registrations to the router's `ArrayList`: scheme `http://` and scheme `https://`, both pointing to the second manager instance.
+4. `Lbqd1.<init>` calls native `com.snapchat.client.valdi.NativeBridge.setRuntimeManagerRequestManager(long,Object)`, passing the runtime native handle and the router. This is the concrete Java-to-native injection point for the runtime's request manager.
+5. `NativeBridge.registerModuleFactoriesProvider(long,Object)` is also a native method. The DEX exposes `ModuleFactoriesProvider.createModuleFactories(Object)` and its `CppProxy`; the ARM64 library retains `snap::valdi_core::ModuleFactoriesProvider` and `NativeModuleFactoriesProvider::JavaProxy` type names.
+
+The ARM64 native library also retains `Valdi::HTTPRequestManagerModuleFactory` and `snap::valdi_core::HTTPRequestManager`. Together with the native runtime-manager setter, this ties the Java manager injection to the Valdi/C++ factory boundary. The exact C++ factory lookup/construction code is not recoverable from the stripped binary, so the internal pointer handoff from `setRuntimeManagerRequestManager` to the factory remains the stopping point.
+
+### B. Ordinary NativeHTTPClient / HTTPRequestManager request path
+
+The concrete Java manager is obfuscated class `Luhs`, a subclass of `com.snapchat.client.valdi_core.HTTPRequestManager`. It implements both `performRequest(HTTPRequest, HTTPRequestManagerCompletion)` and `performStreamingRequest(HTTPStreamingRequest, HTTPStreamingRequestListener)`.
+
+The runtime manager router stores `Lshs` pairs of URL prefix and `HTTPRequestManager`; the registrations are `http://` and `https://`. It selects the manager by URL scheme. `Lpks` is an additional manager wrapper over an `ArrayList` and an `AtomicInteger`; it selects a manager from that list for ordinary requests.
+
+Ordinary request conversion is in `Lg3k1.u(HTTPRequest, HTTPRequestManagerCompletion)`:
+
+- `HTTPRequest.url` becomes a Java `URL`.
+- `method` is forwarded as a String.
+- `body` is forwarded as the original `byte[]` reference; the adapter does not copy it before constructing the task.
+- `headers` is iterated as a Map and copied into a new `HashMap`; keys and values are cast to String.
+- `priority` is not passed to the `Lvqy` task, and no priority getter use was found in this adapter path.
+
+The resulting `Lvqy` task implements `Runnable` and `Cancelable`. Its request method calls:
+
+- `new URL(...)`;
+- `URL.openConnection()`;
+- `HttpURLConnection.setInstanceFollowRedirects(false)`;
+- `setConnectTimeout(30000)` and `setReadTimeout(30000)` (milliseconds);
+- `setRequestMethod(String)`;
+- `setRequestProperty(String,String)` for request headers;
+- `getOutputStream()`, `OutputStream.write(byte[])` and `close()` when a request body is present;
+- `getResponseCode()`, `getHeaderFields()`, and `getErrorStream()` / `getInputStream()`.
+
+HTTP error status codes are represented as an `HTTPResponse` and are not by themselves mapped to `onFail`; `onFail(String)` is used for thrown request/transport errors. The response DTO is `HTTPResponse(int statusCode, Object headers, byte[] body)`. The implementation reads the selected response stream completely into a `ByteArrayOutputStream` and returns a materialized byte array. It converts the response header map into a `HashMap`; the helper `Ljgq.P0(List)` selects the first value from a multi-value header list, so duplicate values are not preserved in this ordinary response map. The status-line entry with a null header name is excluded.
+
+The ordinary request header path uses `setRequestProperty` and a String-to-String map. The helper `Llc81.w(...)` participates in special header handling (including the Authorization header path); its complete policy has not been independently reconstructed.
+
+The worker's completion contract is `HTTPRequestManagerCompletion.onComplete(HTTPResponse)` or `onFail(String)`. The worker catches failures and formats an `HTTP Request failed: ...` message. `cancel()` disconnects the active `HttpURLConnection` and cancels the queued/running `Future`; a future assigned after cancellation is also cancelled by the task's future setter. Exact callback suppression during an in-flight cancellation race is not proven.
+
+### C. NativeStreamingHTTPClient module path — distinct from HTTPStreamingRequest
+
+The Valdi `StreamingHTTPClientNativeModuleFactoryImpl.onLoadModule()` method returns a `NativeStreamingHTTPClient` module implementation, obfuscated class `Lv781`. `Lv781` owns an `Executors.newCachedThreadPool()` executor. Its `startStreamingRequest(String, String, List, List, byte[], NativeStreamingHTTPListener)` creates a `NativeStreamingHTTPRequest` implementation (`Lh881`), submits it to the cached thread pool, and returns it as the request handle.
+
+`Lh881` stores URL, method, parallel request-header-name and request-header-value Lists, a complete request-body `byte[]`, listener and active `HttpURLConnection`. Its `run()` method:
+
+1. Creates a Java `URL`, opens a connection and rejects non-`HttpURLConnection` URLs.
+2. Disables redirects with `setInstanceFollowRedirects(false)`.
+3. Sets the request method and adds the supplied header pairs with `addRequestProperty`.
+4. Enables input and enables output when the body array is present.
+5. Writes the entire request-body array to the output stream and closes it; this module's upload contract is a complete byte array, not incremental upload credits.
+6. Gets response code and response headers, then invokes `NativeStreamingHTTPListener.onResponse(double, List, List)`.
+7. Selects `getErrorStream()` for HTTP error status codes, with an input-stream fallback, otherwise reads the normal input stream.
+8. Reads response data in 8192-byte buffer chunks and invokes `onData(byte[])` with a copy of each actual chunk.
+9. Closes the response input stream and invokes `onComplete(String)`; the completion string carries the error detail on failure (there is no separate listener `onError` method in this module contract).
+
+The request handle's `cancel()` disconnects its active connection. The run method checks cancellation state around connection setup and callback delivery, but disconnect can race with in-flight I/O/callback execution. This module path has no `requestBytes(int)`, `write(byte[],boolean)`, `onUploadReady`, or `onUploadStopped` methods.
+
+The native streaming module's request and listener contract is therefore materially different from `HTTPStreamingRequest`: it takes one complete request body byte array and streams only the response body to callbacks.
+
+### D. Separate HTTPRequestManager streaming-handle path
+
+The Java `Luhs.performStreamingRequest(HTTPStreamingRequest, HTTPStreamingRequestListener)` path creates `Lg881`, a concrete `HTTPStreamingRequestHandle`. It also uses `HttpURLConnection`, but it is not the `NativeStreamingHTTPClient` module described above.
+
+DTOs recovered from DEX:
+
+| Type | Exact Java fields / constructor shape |
+| --- | --- |
+| `HTTPRequest` | `url:String`, `method:String`, `headers:Object`, `body:byte[]`, `priority:int`; constructor `(String,String,Object,byte[],int)` |
+| `HTTPResponse` | `statusCode:int`, `headers:Object`, `body:byte[]`; constructor `(int,Object,byte[])` |
+| `HTTPStreamingRequest` | `url:String`, `method:String`, `headers:ArrayList`, `hasBody:boolean`, `contentLength:Long` |
+| `HTTPStreamingResponse` | `statusCode:int`, `statusText:byte[]`, `headers:ArrayList` |
+| `HTTPHeader` | `name:byte[]`, `value:byte[]` |
+
+The `HTTPHeader` byte fields use the `Lptg.f` charset constant, resolved by the DEX static initializer to ISO-8859-1. The streaming response path converts the Java response message to status-text bytes and emits header pairs as `HTTPHeader` entries. Request headers are represented as a list, not the ordinary request's String map.
+
+The streaming manager's connection setup (`Le881.run()`) calls `URL.openConnection()`, disables redirects, disables caches, enables input, sets output according to `hasBody`, and adds request headers. If `contentLength` is present it uses `setFixedLengthStreamingMode(long)`; if absent it uses `setChunkedStreamingMode(65536)`. No explicit connect or read timeout setter was found in this streaming manager path.
+
+**Download demand:** `requestBytes(int)` schedules a demand task (`Ld881`). Non-positive credit is rejected with `Invalid HTTP download credit`; positive values are added to the handle's available-download-byte counter. The response reader (`Lf881`) limits each read to the available credit and its 8192-byte buffer, decrements credit by the number of bytes read, copies the actual bytes and queues `onData(byte[])` (`La881`). This is byte-count backpressure, not a chunk-count hint.
+
+**Upload demand:** the handle initially calls `onUploadReady(65536)`, exposing 65,536 bytes of upload credit. `write(byte[], boolean)` checks the available credit, copies the supplied byte array into an `Upload(bytes,end)` record, and queues processing. The boolean is stored as the record's `end` marker. The upload worker tracks cumulative uploaded bytes and rejects a final size that does not match the declared `contentLength` with `HTTP upload length does not match Content-Length`. The upload queue and credit accounting are visible, but the exact final OutputStream write helper and all re-credit transitions are not completely resolved from the stripped/obfuscated worker graph. No partial-write return value exists on this API; it is a void call with byte-credit validation.
+
+The listener callbacks directly located in the Java worker path are `onUploadReady(int)`, `onResponse(HTTPStreamingResponse)`, `onData(byte[])`, and terminal `onComplete()` / `onError(String)` dispatch through the completion worker. The listener interface declares `onUploadStopped()`, but no Java callsite for it was found in the traced DEX path. Its invocation semantics remain unknown. Exactly-once terminal behavior and cancellation-vs-callback race guarantees are not proven.
+
+Cancellation calls the handle's error/cleanup path, marks the handle closed, clears credits, detaches connection/input/output references, and schedules cleanup. The cleanup helper closes captured streams and disconnects the connection. The precise interleaving of a concurrently running read/write worker and terminal callback remains a race-sensitive area that should not be emulated without further tests/source.
+
+### E. Transport configuration and Ktor boundary — updated
+
+| Path | Redirects | Connect/read timeouts | Cache/output configuration | Body behavior |
+| --- | --- | --- | --- | --- |
+| Ordinary `HTTPRequestManager` (`Lvqy`) | disabled | 30,000 ms / 30,000 ms | no explicit custom proxy/TLS or connection-pool setup found | request byte array written; response fully buffered |
+| `NativeStreamingHTTPClient` module (`Lh881`) | disabled | no explicit timeout setters found | input enabled; output when body present | complete byte-array upload; 8192-byte response callbacks |
+| `HTTPRequestManager` streaming handle (`Lg881`) | disabled | no explicit timeout setters found | caches disabled; input enabled; output per `hasBody` | fixed-length or 65,536-byte chunked upload; credit-controlled response reads |
+
+All three app-level paths call Java `URL.openConnection()` / `HttpURLConnection`; none passes an explicit `Proxy`, custom `SSLSocketFactory`, trust manager, or connection pool. Thus the app-level adapter relies on platform URLConnection defaults for proxy and TLS. Android's platform implementation may itself use different internals across OS releases; no direct application call to `OkHttpClient` or Ktor was found in these request methods. No explicit connection-pool policy or retry policy is exposed in the traced code.
+
+The OAuth refresh `HttpClient` remains a separate Ktor path. No shared instance, engine object or adapter between that Ktor client and the Valdi `HttpURLConnection` paths was found.
+
+## Updated stopping point
+
+The app-level Java HTTP engine and the main runtime wiring are now identified. Remaining source gaps are narrower:
+
+- the stripped C++ body of `Valdi::HTTPRequestManagerModuleFactory` and the exact internal lookup of the Java manager set by `NativeBridge.setRuntimeManagerRequestManager`;
+- the exact `HTTPRequestManager` streaming upload OutputStream write helper/re-credit sequence, and whether/how `onUploadStopped()` is ever invoked;
+- exact terminal callback guarantees and cancellation races for the Java streaming handle;
+- ordinary response InputStream explicit-close behavior (the body-copy helper reads to EOF and the worker disconnects, but does not show a direct `InputStream.close()` call in the helper);
+- any Android-version-specific platform URLConnection behavior, which cannot be derived from the app package alone.
+
+No ChatJS transport was added: the evidence identifies the platform engine but does not yet provide a complete, portable Node.js contract for all streaming and lifecycle details.

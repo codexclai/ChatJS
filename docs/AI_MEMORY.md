@@ -617,3 +617,12 @@ The detailed method-level DEX/Valdi record is docs/ANDROID_VOICE_MEDIA_HOST_FIND
 
 
 Subagent 1 follow-up verification on 2026-11-29 confirmed DictationService as a distinct native contract from VoiceService and composer DictationStreamingClient: createSession(options, observer), audio-level/speaking-challenge capability queries, start/stop/cancel/dispose, and transcript/recording/error callbacks. The owner call path and full DTO field names remain unresolved.
+
+
+## Subagent 4 — Android Valdi HTTP transport findings — 2026-11-29
+
+The app-level Android transport under ordinary Valdi `NativeHTTPClient`, Java `NativeStreamingHTTPClient`, and the separate `HTTPRequestManager` streaming handle is traced to `java.net.HttpURLConnection`. Runtime wiring flows from `Lb6.a()` application Context and `ModuleFactoryRegistry.registerModuleFactoriesFromContext(Context)` through `Lbqd1.<init>`, which injects an `Luhs` scheme router for `http://` and `https://` via native `NativeBridge.setRuntimeManagerRequestManager(long,Object)`. The C++ `HTTPRequestManagerModuleFactory` and Valdi/Djinni provider boundary are visible by retained type names, but their stripped implementation remains opaque.
+
+Ordinary `Lvqy` requests disable redirects and use 30-second connect/read timeouts; response bodies are buffered. The distinct NativeStreamingHTTPClient factory returns `Lv781`, which schedules `Lh881` on a cached thread pool, uploads a complete byte array and streams response data in 8192-byte callbacks. The separate `Lg881` HTTPRequestManager stream handle uses byte-credit download demand and 65,536-byte upload credit. OAuth Ktor remains separate. See `ANDROID_NATIVE_HTTP_MANAGER_TRACE.md` for DTOs, DEX/JNI evidence, hashes, and exact remaining blockers. Do not implement a transport until upload, terminal callback and cancellation behavior are proven.
+
+Current main `01606873ea071b1cad3b7202bc0b6c252a53b208` CI `46201103464` and CodeQL `46201103398` passed; 181 tests and the 21-file archive/package consumer checks are green.

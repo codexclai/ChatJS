@@ -2010,3 +2010,15 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 
 
 - Permission follow-up: confirmed Le96.invokeSuspend checks RECORD_AUDIO before AudioRecord preparation and Liuf.e checks CAMERA through Context.checkSelfPermission; no android.speech.SpeechRecognizer method reference was found in the ten DEX files.
+
+
+## 2026-11-29 — Subagent 4: expanded Android Valdi HTTP transport trace
+
+- Traced `Lb6.a()` context bootstrap: application/base Context acquisition and `ModuleFactoryRegistry.registerModuleFactoriesFromContext(Context)` call.
+- Traced `Lbqd1.<init>` manager wiring: `Luhs` scheme router with `Lshs` entries for `http://` and `https://`, passed to native `NativeBridge.setRuntimeManagerRequestManager(long,Object)`. Confirmed native method declaration and retained C++ `Valdi::HTTPRequestManagerModuleFactory` / `ModuleFactoriesProvider` / Djinni proxy type names. C++ internals remain stripped.
+- Traced ordinary request adapter `Lg3k1.u` to `Lvqy` and `HttpURLConnection`: redirects disabled, 30,000 ms connect/read timeouts, String-to-String request-header map copied, original request body byte[] retained, response fully buffered and response multi-value headers reduced to first value.
+- Traced Java `NativeStreamingHTTPClient` module factory `StreamingHTTPClientNativeModuleFactoryImpl.onLoadModule()` to `Lv781`, cached thread pool and `Lh881` request worker. It uses `HttpURLConnection`, complete byte[] upload, 8192-byte response callbacks, `onResponse` / `onData` / `onComplete(String)`, redirects disabled and no explicit timeout setters.
+- Separately traced `HTTPRequestManager.performStreamingRequest` to `Lg881`: DTOs, ISO-8859-1 HTTPHeader byte encoding, byte-count `requestBytes(int)` download credit, 65,536-byte `onUploadReady` credit, `Upload(bytes,end)` queue, content-length validation, 8192-byte credit-limited response reads, response/data/terminal callbacks and cancellation cleanup. `onUploadStopped()` has no Java DEX callsite; upload writer/re-credit semantics remain partly unresolved.
+- Added detailed report with artifact hashes and ELF JNI symbol addresses. No ChatJS transport was added because the remaining upload/lifecycle contracts are not fully proved.
+- Fixed package-check blockers discovered during verification: malformed package verifier regex, Node test discovery of a `test-*.cjs` script, and archive declaration expectations. Commits: `cc43b185b84c38029c6cee9c795f2c9cb25b4f0a` and `88e85fe213bc85926f3ed55a0c0c4c9050245879`.
+- Current main `01606873ea071b1cad3b7202bc0b6c252a53b208`: CI `46201103464` and CodeQL `46201103398` succeeded; 181/181 tests, archive 21 files, CommonJS/ESM and NodeNext TypeScript consumer checks passed. Artifact hashes recorded in the native HTTP trace. No local `npm run check` because no repository checkout was available; no app execution or network operation occurred.

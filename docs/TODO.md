@@ -1051,3 +1051,8 @@ Never create branches or worktrees. Keep all repository work on main.
 
 
 - [x] Verify composer RECORD_AUDIO permission gate and CameraX CAMERA permission check at method-level; scan all DEX method references for android.speech.SpeechRecognizer (none found in the package).
+
+
+## Subagent 4 transport trace update — 2026-11-29
+
+- [ ] Close the remaining Android Valdi HTTP edge cases: recover the stripped C++ HTTPRequestManagerModuleFactory lookup, resolve the HTTPRequestManager streaming upload writer/re-credit and onUploadStopped semantics, prove terminal/cancellation race behavior, verify ordinary response-stream closure, and document OS-specific URLConnection behavior. The app-level HttpURLConnection engine and runtime injection are now traced; see ANDROID_NATIVE_HTTP_MANAGER_TRACE.md.

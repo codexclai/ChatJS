@@ -371,3 +371,12 @@ No guessed route or schema is permitted. No voice, media, image generation or vi
 
 
 - Separate DictationService caller/DTO mapping: the native interface and callback list are known, but the owning JS screen, option-field names, speaking-challenge progress fields and exact implementation selected by account/feature flags remain unresolved.
+
+
+## Android Valdi native HTTP trace — expanded findings — 2026-11-29 — Subagent 4
+
+**Resolved:** the app-level transport under ordinary `NativeHTTPClient`, the Java `NativeStreamingHTTPClient` module and the separate `HTTPRequestManager` streaming handle is `java.net.HttpURLConnection`. The app runtime obtains its Android application Context in `Lb6.a()`, registers module factories through `ModuleFactoryRegistry.registerModuleFactoriesFromContext(Context)`, and injects an `Luhs` HTTPRequestManager router with native `NativeBridge.setRuntimeManagerRequestManager(long,Object)`. The router registers `http://` and `https://` handlers. The Java streaming module factory returns `Lv781`, which schedules `Lh881` requests on a cached thread pool.
+
+Ordinary request path `Lvqy`: redirects disabled; 30,000 ms connect/read timeouts; request body byte array; response body fully buffered; response header map collapses each multi-value header to its first value. NativeStreamingHTTPClient path `Lh881`: redirects disabled; no explicit timeouts; complete byte-array upload; response callbacks in 8192-byte chunks. Separate HTTPRequestManager stream handle `Lg881`: byte-count download credit, initial 65,536-byte upload credit, fixed-length or 65,536-byte chunked mode, and response chunks gated by credit. These three paths must not be conflated.
+
+**Still open:** stripped C++ `HTTPRequestManagerModuleFactory` internals and exact manager lookup; exact `Lg881` upload OutputStream writer/re-credit path; no Java DEX callsite for `onUploadStopped()`; terminal/cancellation race guarantees; ordinary response InputStream explicit-close behavior; and Android OS-specific URLConnection implementation details. OAuth Ktor is separate. Full evidence: [ANDROID_NATIVE_HTTP_MANAGER_TRACE.md](ANDROID_NATIVE_HTTP_MANAGER_TRACE.md).

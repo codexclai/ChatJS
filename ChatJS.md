@@ -393,3 +393,8 @@ The supplied Android 1.2026.321 package declares a broad set of Android permissi
 ## Android native HTTP transport status — 2026-11-29
 
 The supplied Android client exposes a Valdi/Djinni HTTP manager boundary backed by JNI, but the concrete Android HTTP engine and complete streaming contract have not yet been established. ChatJS does not currently implement this transport. See [the native HTTP manager trace](docs/ANDROID_NATIVE_HTTP_MANAGER_TRACE.md) for verified DEX/native symbols, request DTO evidence, unresolved callback/backpressure/cancellation semantics, and the implementation boundary.
+
+
+## Android Valdi HTTP transport evidence
+
+The Android app-level transport behind ordinary `NativeHTTPClient`, the Valdi `NativeStreamingHTTPClient` module, and the separate `HTTPRequestManager` streaming handle is Java `HttpURLConnection`. Ordinary requests use 30-second connect/read timeouts and disable redirects; the NativeStreamingHTTPClient module uploads a complete byte array and streams response chunks; the separate manager streaming handle exposes byte-credit download demand and upload credit. The runtime injects an `Luhs` HTTPRequestManager router for `http://` and `https://` via native `NativeBridge.setRuntimeManagerRequestManager`. See [the detailed Android native HTTP manager trace](docs/ANDROID_NATIVE_HTTP_MANAGER_TRACE.md). The C++ factory internals, upload writer/re-credit path, `onUploadStopped`, terminal/cancellation races and platform URLConnection internals remain unresolved; ChatJS does not implement this transport yet.

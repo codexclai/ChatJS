@@ -1243,3 +1243,14 @@ Subagent 1 additionally confirmed the separate native DictationService contract:
 
 
 Subagent 1 additionally located the composer RECORD_AUDIO permission gate in Le96.invokeSuspend (classes3.dex) and the CameraX CAMERA gate in Liuf.e (classes2.dex). No android.speech.SpeechRecognizer method reference was found in the ten DEX files; the traced speech recognition path is captured audio sent to the ChatGPT dictation services.
+
+
+## Subagent 4 handoff — Android Valdi HTTP transport — 2026-11-29
+
+The Android app-level transport is now identified as `java.net.HttpURLConnection` for ordinary `NativeHTTPClient`, the Valdi `NativeStreamingHTTPClient` module, and the separate `HTTPRequestManager` streaming handle. Runtime wiring: `Lb6.a()` obtains application/base Context and calls `ModuleFactoryRegistry.registerModuleFactoriesFromContext(Context)`; `Lbqd1.<init>` constructs the `Luhs` scheme router, adds `http://` and `https://` handlers, and injects it with native `NativeBridge.setRuntimeManagerRequestManager(long,Object)`. Native C++ retains `Valdi::HTTPRequestManagerModuleFactory` and Valdi/Djinni provider types, but stripped internals prevent tracing the exact manager lookup.
+
+Ordinary `Lvqy` path: redirects off, 30s connect/read timeouts, request body byte[], fully buffered response. NativeStreamingHTTPClient factory `StreamingHTTPClientNativeModuleFactoryImpl` returns `Lv781`; its cached thread pool schedules `Lh881`, which uses full byte[] upload and 8192-byte response callbacks, with no explicit timeout. Separate `Lg881` HTTPRequestManager streaming handle has byte-credit download demand and 65,536-byte upload credit; do not conflate it with NativeStreamingHTTPClient. OAuth Ktor remains separate. No transport code was added.
+
+Remaining: stripped C++ factory internals; exact `Lg881` upload write/re-credit and `onUploadStopped()`; terminal/cancel races; ordinary response InputStream close; Android platform URLConnection internals. Detailed evidence and hashes: [ANDROID_NATIVE_HTTP_MANAGER_TRACE.md](ANDROID_NATIVE_HTTP_MANAGER_TRACE.md).
+
+Verification: main `01606873ea071b1cad3b7202bc0b6c252a53b208` CI run `46201103464` and CodeQL run `46201103398` passed. CI reports 181/181 tests, archive with 21 module files, CommonJS/ESM parity and NodeNext TypeScript consumer checks (TypeScript 5.9.3). CI artifact ZIP SHA-256 `61e531f8930f2da2dbfff1a4de1c3340ca3aab44c2be55298343e6d7be9f0c40`; contained `ChatJS.tar.gz` SHA-256 `356e742b05e2b878fec665548e5e837d1cdc1e6ed4bbc04bb7aa5b52e55d980b`. No local checkout was available for a local npm command; no app install, login, credentials, or network request was used.
