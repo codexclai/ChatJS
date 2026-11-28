@@ -1,0 +1,64 @@
+# Package compatibility and reliability audit
+
+**IDENTITY: ChatJS Subagent 3 — Android Feature Coverage Auditor**  
+**Date:** 2026-11-28  
+**Repository:** `codexclai/ChatJS`, existing `main` branch  
+**Scope:** public TypeScript consumer compatibility, generic SSE cancellation/framing, and distributable archive integrity. This audit does not implement Android networking or claim ChatGPT-specific streaming.
+
+## Findings
+
+### Confirmed defects and corrections
+
+1. **ESM declaration/runtime mismatch.** The previous shared declaration advertised a named `ChatJS` ESM export, while `src/index.mjs` exposed only the default object and five other named exports. The ESM entry now exports `ChatJS` as a named binding, and the ESM declaration matches it.
+2. **CommonJS/ESM declaration ambiguity.** One shared `.d.ts` declaration was used for different module shapes. The package now selects `types/index.d.mts` for ESM and `types/index.d.cts` for CommonJS through conditional exports. The legacy `types/index.d.ts` remains the top-level fallback. The CJS declaration uses `export =` for realistic `import ChatJS = require('ChatJS')` usage.
+3. **Incomplete public error declarations.** The SSE error supports the runtime constructor signature `new ServerSentEventError(message, { code, cause })`, which the previous declaration did not include. Both format-specific declarations describe its constructor and options. Client EventEmitter methods used by the runtime are represented in the declarations.
+4. **SSE event-byte double counting.** The parser counted a nonempty field line and then counted the recognized `data`, `event`, or `id` value a second time. A UTF-8 payload that exactly fit the configured byte limit could be rejected. The parser now counts each raw field line once; the regression fixture tests a multibyte value at the exact limit.
+5. **SSE cancellation blocked on cleanup.** The parser raced an outstanding `iterator.next()` against AbortSignal, but then awaited `iterator.return()` in `finally`. A non-cooperative iterator whose read and return promises never settle could keep the parser operation pending after cancellation. The parser now requests `return()`, observes asynchronous rejection, and does not await untrusted cleanup. The same nonblocking cleanup is used on parse failure and early consumer close.
+
+### Coverage gaps, not asserted runtime defects
+
+- A generic SSE parser remains only a byte-framing primitive. There is no ChatGPT event decoder, request transport, reconnect policy, or Android conversation streaming implementation.
+- An arbitrary async iterator can ignore `return()` and its own cancellation mechanism. ChatJS can stop awaiting it and stop issuing reads, but cannot forcibly reclaim resources owned by an uncooperative source. Callers must provide a source that cooperates with iterator cleanup or its own AbortSignal.
+- Source control in this session did not provide an online local checkout. Direct `npm run check`, `npm ci`, and local tarball extraction could not be run here. The new checks are wired into the CI workflow; the current main-head workflow result must be observed before treating them as passing.
+- No authorized ChatGPT service E2E was performed or needed for this package-level audit.
+
+## Changes made
+
+- Added separate NodeNext declaration files for ESM and CommonJS, with matching runtime exports and constructor/lifecycle signatures.
+- Added strict `.mts` and `.cts` consumer fixtures and a NodeNext TypeScript project using `strict`, `skipLibCheck: false`, and `verbatimModuleSyntax`.
+- Pinned TypeScript 5.9.3 as a development-only dependency and added a lockfile. It is not a runtime dependency.
+- Added `scripts/test-package-consumers.cjs`, invoked by `npm run check`. It parses the generated archive, verifies the exact manifest, ensures every source `.cjs`/`.mjs` module and package export target is present, extracts into a temporary installed-package layout, loads the CommonJS and ESM surfaces, checks named/default export identity, and compiles both consumer fixtures.
+- Extended the archive with both format-specific declarations. The archive builder exposes its immutable manifest for verification while preserving normal command-line generation behavior.
+- Updated CI to run `npm ci --ignore-scripts --no-audit --no-fund` before checks and to assert the named ESM `ChatJS` binding.
+- Added targeted SSE regression tests for exact UTF-8 byte limits, abort with a permanently pending `next()` and `return()`, and a synchronous cleanup throw that must not replace the parse error.
+
+## Test inventory
+
+The existing SSE suite already includes coverage for:
+- split UTF-8 sequences and BOM handling;
+- CR, LF, and split CRLF delimiters;
+- multiline data, comments, unknown fields, empty data events and data-less blocks;
+- invalid IDs and retry values;
+- terminal input without a blank-line dispatch;
+- invalid source/chunk/options and line/event byte limits;
+- already-aborted signals, abort during a pending read, consumer early exit;
+- Node.js `Readable` and WHATWG `ReadableStream`.
+
+This task adds three focused regressions:
+1. exact `maxEventBytes` boundary with multibyte UTF-8;
+2. abort settles promptly while `next()` and `return()` are both permanently pending;
+3. `return()` throwing synchronously does not mask the original parser error.
+
+The new NodeNext consumers check CJS `import = require`, ESM named/default imports, constructors, option/error types, lifecycle methods, read-only status, and invalid call shapes. Package verification tests archive membership and installed ESM/CommonJS parity.
+
+## Verification status
+
+**Changes committed to `main`; execution evidence is pending.** In this session the GitHub code/file interface was available, but no local repository checkout or online Desktop Commander device was available. A direct Git transport attempt failed because `github.com` DNS resolution was unavailable. Therefore this report does not claim a local `npm run check`, a successful TypeScript compile, archive extraction, or a green CI run for these latest changes. CI is configured to install the pinned dev dependency and run these checks; verify its result against the final code-bearing main commit.
+
+## Remaining risks and handoff
+
+1. Check the latest CI run on the current `main` head. Resolve any TypeScript NodeNext declaration or archive-consumer failures before declaring package compatibility verified.
+2. Run CodeQL on the latest source changes and keep the generated project-state records synchronized after the CI result is known.
+3. If the declared Node.js support matrix expands, run these consumer and archive tests across that matrix rather than treating a single current-LTS run as universal support.
+4. Keep SSE source cleanup semantics explicit: the parser does not wait forever for an uncooperative `return()`, but the source itself must cooperate to actually release its own underlying resource.
+5. Keep product-specific Android streaming, transport and authorized end-to-end coverage tracked separately; this package audit is not evidence for those capabilities.
