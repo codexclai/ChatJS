@@ -162,15 +162,20 @@ test('aborts a pending read and returns the underlying iterator', async () => {
   assert.equal(returned, true);
 });
 
-test('breaking iteration releases the underlying stream iterator', async () => {
+test('breaking iteration requests underlying iterator cleanup without waiting for it', async () => {
   let returned = false;
+  let finishCleanup;
+  const cleanupFinished = new Promise((resolve) => {
+    finishCleanup = resolve;
+  });
   const source = {
     async *[Symbol.asyncIterator]() {
       try {
-        yield Buffer.from('data: first\n\n');
-        yield Buffer.from('data: second\n\n');
+        yield Buffer.from('data: first\\n\\n');
+        yield Buffer.from('data: second\\n\\n');
       } finally {
         returned = true;
+        finishCleanup();
       }
     }
   };
@@ -180,6 +185,13 @@ test('breaking iteration releases the underlying stream iterator', async () => {
     break;
   }
 
+  assert.equal(returned, false, 'the parser must not await asynchronous source cleanup');
+  await Promise.race([
+    cleanupFinished,
+    new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('The source iterator did not finish cleanup.')), 1000);
+    })
+  ]);
   assert.equal(returned, true);
 });
 
