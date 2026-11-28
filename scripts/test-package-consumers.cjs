@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -100,7 +100,48 @@ function extractEntries(entries, destination) {
   }
 }
 
-function runConsumers() {
+function compileTypeScriptConsumers(configPath) {
+  const ts = require('typescript');
+  const configResult = ts.readConfigFile(configPath, ts.sys.readFile);
+
+  if (configResult.error) {
+    throw new Error(ts.flattenDiagnosticMessageText(configResult.error.messageText, '\\n'));
+  }
+
+  const parsed = ts.parseJsonConfigFileContent(
+    configResult.config,
+    ts.sys,
+    path.dirname(configPath),
+    undefined,
+    configPath
+  );
+
+  if (parsed.errors.length > 0) {
+    throw new Error(ts.formatDiagnosticsWithColorAndContext(parsed.errors, {
+      getCanonicalFileName: (fileName) => fileName,
+      getCurrentDirectory: ts.sys.getCurrentDirectory,
+      getNewLine: () => ts.sys.newLine
+    }));
+  }
+
+  const program = ts.createProgram(parsed.fileNames, parsed.options);
+  const diagnostics = ts.getPreEmitDiagnostics(program);
+
+  if (diagnostics.length > 0) {
+    throw new Error(ts.formatDiagnosticsWithColorAndContext(diagnostics, {
+      getCanonicalFileName: (fileName) => fileName,
+      getCurrentDirectory: ts.sys.getCurrentDirectory,
+      getNewLine: () => ts.sys.newLine
+    }));
+  }
+
+  return Object.freeze({
+    compilerVersion: ts.version,
+    compiledFiles: parsed.fileNames.length
+  });
+}
+
+async function runConsumers() {
   assert.equal(fs.existsSync(archivePath), true, 'Build the module archive before package checks.');
   const entries = readArchiveEntries(fs.readFileSync(archivePath));
   const expectedArchiveNames = includedFiles.map((name) => 'ChatJS/' + name).sort();
@@ -142,16 +183,7 @@ function runConsumers() {
     const typeFixtureDirectory = path.join(temporaryRoot, 'tests', 'types');
     fs.cpSync(path.join(root, 'tests', 'types'), typeFixtureDirectory, { recursive: true });
 
-    const compilerPath = path.join(path.dirname(require.resolve('typescript')), '..', 'bin', 'tsc');
-    assert.ok(fs.existsSync(compilerPath), 'Pinned TypeScript compiler is required for consumer type checks.');
-    execFileSync(process.execPath, [
-      compilerPath,
-      '--project',
-      path.join(typeFixtureDirectory, 'tsconfig.json')
-    ], {
-      cwd: temporaryRoot,
-      stdio: 'inherit'
-    });
+    const typecheck = compileTypeScriptConsumers(path.join(typeFixtureDirectory, 'tsconfig.json'));
 
     const esmScript = `
       import assert from 'node:assert/strict';
@@ -183,20 +215,28 @@ function runConsumers() {
       assert.equal(events[0].data, 'from archive');
     `;
 
-    execFileSync(process.execPath, ['--input-type=module', '-e', esmScript], {
-      cwd: temporaryRoot,
-      stdio: 'inherit'
-    });
+    const esmConsumerPath = path.join(temporaryRoot, 'consumer.mjs');
+    fs.writeFileSync(esmConsumerPath, esmScript, 'utf8');
+    await import(pathToFileURL(esmConsumerPath).href);
 
-    process.stdout.write('Verified ChatJS archive manifest, installed CommonJS/ESM parity, and NodeNext TypeScript consumers.\\n');
+    process.stdout.write(
+      'Verified ChatJS archive manifest, installed CommonJS/ESM parity, and ' +
+      'NodeNext TypeScript consumers (' + typecheck.compiledFiles +
+      ' files, TypeScript ' + typecheck.compilerVersion + ').\\n'
+    );
   } finally {
     fs.rmSync(temporaryRoot, { recursive: true, force: true });
   }
 }
 
-try {
-  runConsumers();
-} catch (error) {
-  process.stderr.write('ChatJS package consumer verification failed: ' + (error && error.stack ? error.stack : String(error)) + '\\n');
-  process.exitCode = 1;
+if (require.main === module) {
+  runConsumers().catch((error) => {
+    process.stderr.write('ChatJS package consumer verification failed: ' + (error && error.stack ? error.stack : String(error)) + '\\n');
+    process.exitCode = 1;
+  });
 }
+
+module.exports = Object.freeze({
+  compileTypeScriptConsumers,
+  runConsumers
+});
