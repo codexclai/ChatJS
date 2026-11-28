@@ -876,7 +876,8 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Implement private pure decodeAndroidLoginAuthContactVerificationPayload using shared email/contact mode and Lmnk0 item validation.
 - [x] Add three focused contact-verification tests for valid/passkey values, nullable/omitted fields and malformed nested data; shared helper suite now contains 16 tests.
 - [x] Decode all remaining source-traced Lyl8 step-specific payloads and establish the exact Lmiy fallback discriminator set (15 explicit branches plus 21 Lvl8 fallback enum values); unknown future strings remain rejected.
-- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier (HTTP 400–499 plus exact code) and La0d1.g best-effort saved-account cleanup branch.\n- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
+- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier (HTTP 400–499 plus exact code) and La0d1.g best-effort saved-account cleanup branch.
+- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
 ## Android LoginAuth contact_verification payload and shared list item contract — 2026-11-27
 
 - [x] Trace contact_verification outer subtype Liwt0, payload DTO Lhwt0, and generated serializer Lfwt0; record distinct root and payload errors locations.
@@ -886,7 +887,8 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Implement private pure decodeAndroidLoginAuthContactVerificationPayload using shared email/contact mode and Lmnk0 item validation.
 - [x] Add three focused contact-verification tests for valid/passkey values, nullable/omitted fields and malformed nested data; shared helper suite now contains 16 tests.
 - [x] Decode all remaining source-traced Lyl8 step-specific payloads and establish the exact Lmiy fallback discriminator set (15 explicit branches plus 21 Lvl8 fallback enum values); unknown future strings remain rejected.
-- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier (HTTP 400–499 plus exact code) and La0d1.g best-effort saved-account cleanup branch.\n- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
+- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier (HTTP 400–499 plus exact code) and La0d1.g best-effort saved-account cleanup branch.
+- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
 ## Android LoginAuth external_url payload — 2026-11-27
 
 - [x] Trace external_url outer subtype Lar70, payload DTO Lzq70, and outer serializer Lvq70; keep root Lql8 errors separate from payload members.
@@ -895,7 +897,8 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Implement private pure decodeAndroidLoginAuthExternalUrlPayload requiring an object with a required non-null string url; preserve extension members and do not impose URL parsing or non-empty assumptions.
 - [x] Add two focused tests for the required string contract, malformed values, extension preservation and lack of URL-format assumptions; focused schema suite now has 18 tests.
 - [ ] Decode remaining Lyl8 step payloads and establish the actual accepted Lmiy fallback discriminator set.
-- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier (HTTP 400–499 plus exact code) and La0d1.g best-effort saved-account cleanup branch.\n- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
+- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier (HTTP 400–499 plus exact code) and La0d1.g best-effort saved-account cleanup branch.
+- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
 ## Android LoginAuth token_exchange payload — 2026-11-27
 
 - [x] Trace token_exchange outer subtype Luoa1 and payload DTO Ltoa1; keep root Lql8 errors separate.
@@ -903,7 +906,8 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Implement private pure decodeAndroidLoginAuthTokenExchangePayload requiring an object with a present non-null string code; preserve extensions and avoid code-format/network assumptions.
 - [x] Add two focused token-exchange tests for valid values, extension preservation, malformed types and no extra code-format constraints; focused schema suite now has 20 tests.
 - [ ] Decode remaining Lyl8 step payloads and establish the actual accepted Lmiy fallback discriminator set.
-- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier (HTTP 400–499 plus exact code) and La0d1.g best-effort saved-account cleanup branch.\n- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
+- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier (HTTP 400–499 plus exact code) and La0d1.g best-effort saved-account cleanup branch.
+- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
 
 ## Android LoginAuth password-step payloads — 2026-11-28
 
@@ -913,7 +917,8 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Implement private pure create_account_password and login_password payload validators by reusing the shared Lql8 error and Lmnk0 polymorphic method decoders.
 - [x] Add four focused tests for both variants, optional/null fields, nested passkey payload, extension preservation and malformed values; focused helper suite now has 24 tests.
 - [x] Decode workspace, MFA, push-auth, token-response, lookup-key and error payloads; establish the exact 21-value Lmiy fallback enum and optional-nullable fallback payload.
-- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier and La0d1.g best-effort saved-account cleanup branch.\n- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
+- [x] Trace and document the Luub1/Lzub1 account_deactivated classifier and La0d1.g best-effort saved-account cleanup branch.
+- [ ] Complete remaining LoginAuth state cleanup and cancellation/error paths beyond the traced account_deactivated branch.
 
 
 ## Android LoginAuth login_passkey payload — 2026-11-28
