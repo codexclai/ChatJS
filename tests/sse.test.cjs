@@ -75,7 +75,7 @@ test('strips a leading UTF-8 BOM and decodes characters split across chunks', as
 test('decodes large chunks in bounded windows across a split UTF-8 sequence', async () => {
   const prefixLength = 16 * 1024 - 2;
   const prefix = 'data: ' + 'a'.repeat(prefixLength - Buffer.byteLength('data: '));
-  const bytes = Buffer.from(prefix + '🐈\\n\\n', 'utf8');
+  const bytes = Buffer.from(prefix + '🐈\n\n', 'utf8');
 
   assert.equal(Buffer.byteLength(prefix), prefixLength);
   assert.deepEqual(await collect(asyncChunks([bytes])), [
