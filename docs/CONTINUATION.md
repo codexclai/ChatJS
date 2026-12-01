@@ -1268,3 +1268,12 @@ Remaining: stripped C++ HTTPRequestManagerModuleFactory lookup; HTTPRequestManag
 The latest code-bearing snapshot 00a737e5410feba8039e932a45e68dd589d9494a passed CI run 46203130281 and CodeQL run 46203130260. CI npm run check reports 181/181 tests, 0 failures; the package archive and installed CommonJS/ESM plus NodeNext TypeScript consumer checks passed. Inspected artifact hashes: ZIP b914d007f407b9b98eff1ce9f4074131c527db51cd1cae88d7eaea8532eccbd5; ChatJS.tar.gz 2449fccb1642a394955292959ee351ad6b13bd3d61e0f84c186bd40936fa87e5 (22 TAR entries including root, 21 package files).
 
 The Android app-level transport is HttpURLConnection for ordinary NativeHTTPClient, Java NativeStreamingHTTPClient and the separate HTTPRequestManager streaming handle. The native C++ factory lookup, manager-stream upload writer/re-credit, onUploadStopped, terminal/cancellation races and ordinary response InputStream close remain open. See docs/ANDROID_NATIVE_HTTP_MANAGER_TRACE.md. No ChatJS transport implementation was added.
+
+
+## Subagent 3 — package reliability handoff — 2026-12-01
+
+The exact prior main head `cef5ffd143cf96696f1ac78fcc8b851ba23fa990` passed CI `46203323205` and CodeQL `46203323155`: Node 26.13.1 current LTS, `npm ci`, `npm run check`, 181/181 tests, 21-module archive, installed CJS/ESM and NodeNext TypeScript consumers.
+
+Subagent 3 then fixed a real `ChatJSClient.close()` cleanup defect. If a close listener threw, EventEmitter propagated the exception before `removeAllListeners()`; the client was already closed, so repeated close calls could not clean up retained listeners. Cleanup now runs in `finally` while the listener exception still propagates. Regression verifies listener exception identity, later listener ordering, all-listener cleanup, closed state and idempotent close. Commits: `91bb042c1c7193595945f2ab714b8ba71a95147e` and `2f555240a7e9ac2705acddba9c1031a8571b2a2a`.
+
+Check push CI `46686714936` and CodeQL `46686714799` for the new commits before closing this reliability task. No Subagent 2 or 4 implementation modules were modified.
