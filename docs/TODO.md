@@ -1060,3 +1060,19 @@ Never create branches or worktrees. Keep all repository work on main.
 
 
 - [ ] Remaining Android Valdi HTTP work: resolve the stripped C++ HTTPRequestManagerModuleFactory lookup, exact HTTPRequestManager streaming upload OutputStream writer/re-credit and onUploadStopped semantics, terminal/cancellation races, ordinary response InputStream close, and Android-version-specific URLConnection behavior. See ANDROID_NATIVE_HTTP_MANAGER_TRACE.md.
+
+## Android accountless guest-session protocol investigation — 2026-12-01 — Subagent 1
+
+- [x] Revalidate the supplied Android XAPK/base APK hashes and relevant DEX/Valdi module hashes.
+- [x] Reconcile the existing RootViewModel startup path, install-referrer AccountSelector attempt, anonymous fallback, SessionManager mutex and local state transition; correct Statsig/AuthRepository attribution.
+- [x] Recheck the local unauthenticated-session refresh, post-logout restart, unsupported-guest handling, retired guest storage cleanup and opaque guest directory construction.
+- [x] Reconfirm that `/backend-anon/f/conversation*` constants are consumed by LocationCookieInitializer for `locationPermissionCookieSettings`, not established composer routes.
+- [x] Inspect the shipped `chatgpt_services` direct-response module and distinguish its account-scoped Bearer/account-ID request from guest behavior.
+- [x] Recheck Temporary Chat's independent UI/conversation metadata markers and keep it separate from logged-out AnonymousSession.
+- [ ] Trace the injected guest-session service/provider to its actual create/replacement HTTP callsite and recover exact request/response serialization.
+- [ ] Trace origin and generation/persistence of the opaque values used in `sessions/guest-*`; establish whether a server response supplies legitimate session identity.
+- [ ] Trace remote refresh/expiry/replacement/retirement ordering and exact failure handling.
+- [ ] Trace the guest composer prepare/send caller and request/response schema independently from LocationCookieInitializer and the authenticated composer.
+- [ ] Establish guest streaming selection and whether it reuses or differs from the authenticated SSE/event/resume protocol.
+- [ ] Recover account/region/feature/entitlement/host prerequisites and sign-in-forcing conditions.
+- [ ] Implement a guest protocol component only after these source-backed request/response and identity contracts are complete; add deterministic tests and authorized guest E2E without fabricating identities or credentials.
