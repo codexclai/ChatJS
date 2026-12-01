@@ -2050,3 +2050,11 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 - Added the decoder to `scripts/build-module-archive.cjs` and the exact expected file list in `tests/archive.test.cjs`. Existing package consumer verification already checks all recursively discovered `.cjs`/`.mjs` files and all package export targets; no changes to Subagent 2's module or tests were necessary.
 - Commits: `68ee5233e4ec17608ea5f7dca6ab5b2e3c4182b1` and `4618cea83829888f53af95a0bdae2fd89033bc4d`.
 - CI and CodeQL for the final packaging fix and latest concurrent main head remain pending at the time of this log entry.
+
+
+## 2026-12-01 — Subagent 3: archive verification boundary and Subagent 2 test handoff
+
+- CI run `46687214833` on `4618cea83829888f53af95a0bdae2fd89033bc4d` executed the new archive manifest test successfully; this verifies the added Android conversation event decoder is included byte-for-byte in the archive manifest. The unit suite then failed in Subagent 2's test at `tests/android-conversation-event-decoder.test.cjs:185`: after `Remove` at `/list/0` from `[1,2,3]`, the implementation returns `[2,3]` but the test expects `[3]`.
+- This is a mismatch in the Android event-decoder test fixture expectation, not a package archive failure. Subagent 3 did not edit Subagent 2's module or tests, per ownership boundaries.
+- Because `npm test` failed, the `npm run test:package` step did not execute on that run. The archive test passed, but current-main installed package verification remains pending until Subagent 2 resolves the test and CI reaches the package step.
+- Current branch includes later concurrent Subagent 1 commits; latest main and workflow status must be checked again before closing this handoff.
