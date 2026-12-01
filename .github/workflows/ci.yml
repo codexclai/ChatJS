@@ -10,6 +10,8 @@ on:
 permissions:
   contents: read
 
+# Do not cancel in-flight platform matrices when another agent pushes to main.
+
 jobs:
   test:
     name: test (${{ matrix.os }}, Node.js ${{ matrix.node-version }})
@@ -17,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-26.04, windows-2025, macos-26-intel]
         node-version: ['22.x', '24.x', '26.x']
     steps:
       - name: Check out repository
