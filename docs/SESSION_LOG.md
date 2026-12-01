@@ -2083,3 +2083,12 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 - Updated `ANDROID_CLIENT_PROTOCOL_FINDINGS.md`, `ANDROID_COVERAGE_AUDIT.md`, `TODO.md` and `CONTINUATION.md` with implementation scope and explicit remaining gaps. No public API/types, HTTP transport, authentication, DPoP, guest session, retry behavior or network requests were added.
 - Important limits: no complete generated event subtype/polymorphic schema set; exact visually-hidden and thinking-preamble markers, full reasoning accumulator/snapshot, DIL schema/extraction, entity-reference nesting, channel-state seed/worker integration, Markdown block parser and completion delay remain unverified/incomplete. No `/resume` transport, three-handoff worker orchestration, interruption recovery, history synchronization or authorized live-session tests.
 - Local `npm run check` could not be run because GitHub DNS is unavailable to the shell and there is no checkout. CI/CodeQL must be rechecked on the latest code-bearing main commit; the initial run exposed and localized the array expectation mismatch, which is now corrected.
+
+
+## 2026-12-01 — Subagent 3: cross-realm Uint8Array input compatibility
+
+- Reproduced a real generic SSE portability bug on Node v22.16.0 using `node:vm`: a genuine Uint8Array from another realm has `instanceof Uint8Array === false`, while `ArrayBuffer.isView` is true and the intrinsic typed-array tag is `Uint8Array`. The parser incorrectly rejected this valid AsyncIterable<Uint8Array> chunk as `CHATJS_SSE_INVALID_CHUNK`.
+- Changed the chunk check to use `ArrayBuffer.isView` plus the intrinsic %TypedArray% `Symbol.toStringTag` getter. This accepts genuine cross-realm Uint8Array (and Buffer) while rejecting Uint8ClampedArray, Int8Array and DataView.
+- Added a Node `vm` regression for cross-realm Uint8Array acceptance and Uint8ClampedArray rejection.
+- Commits: `2e1f6b9f00534b7cf3581bab26ef150db65fc006`, `c6530d9b42e6c4916d362e8ace7ee7cc7380f4ee`.
+- Subagent 2 separately corrected the Remove array expectation in commit `b3a04baa1775a5f3ac19d6227082f1dfd09fdbd8`; the previous full-suite failure is superseded. Current-main CI and CodeQL need confirmation after these changes.
