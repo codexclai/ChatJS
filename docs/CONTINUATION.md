@@ -1277,3 +1277,6 @@ The exact prior main head `cef5ffd143cf96696f1ac78fcc8b851ba23fa990` passed CI `
 Subagent 3 then fixed a real `ChatJSClient.close()` cleanup defect. If a close listener threw, EventEmitter propagated the exception before `removeAllListeners()`; the client was already closed, so repeated close calls could not clean up retained listeners. Cleanup now runs in `finally` while the listener exception still propagates. Regression verifies listener exception identity, later listener ordering, all-listener cleanup, closed state and idempotent close. Commits: `91bb042c1c7193595945f2ab714b8ba71a95147e` and `2f555240a7e9ac2705acddba9c1031a8571b2a2a`.
 
 Check push CI `46686714936` and CodeQL `46686714799` for the new commits before closing this reliability task. No Subagent 2 or 4 implementation modules were modified.
+
+
+Subagent 3 also repaired a packaging regression introduced by Subagent 2's Android conversation event decoder. The source module was added to lint but omitted from the explicit archive manifest and archive fixture; the package consumer verifier caught this after 182 tests passed. Added it to the manifest and exact archive expectation without modifying Subagent 2's implementation/tests. Commits: `68ee5233` and `4618cea8`. Verify latest-main CI and CodeQL before closing.
