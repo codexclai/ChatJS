@@ -2813,3 +2813,33 @@ The decompressed `chatgpt_services` module's `ChatGPTDirectResponseClient` is ex
 Temporary Chat is independently evidenced by `TemporaryChatChildViewModel`, `isTemporaryChat`, `is_temporary_conversation`, `temporary_chat` and authenticated history metadata. It remains a conversation mode, not `Lvr71.AnonymousSession`.
 
 No guest create/refresh HTTP request, server-issued identity/token/cookie provenance, guest prepare/send schema, or guest streaming protocol was found. No runtime helper was added; see the trace for exact evidence and confidence levels.
+
+
+## 2026-12-01 — ChatJS private Android conversation event decoder implementation
+
+The source contract used for this implementation is the 2026-11-25 compiled-Valdi event-decoder/worker trace above (Android 1.2026.321). The implementation is intentionally private and is not an authenticated sender or a complete ChatGPT conversation client.
+
+### Implemented in ChatJS
+
+- `src/chatgpt/android-conversation-event-decoder.cjs` consumes framed events from the existing generic `src/sse.cjs` parser. Generic SSE remains product-agnostic; the Android module owns JSON payload interpretation.
+- `[DONE]` is terminal and does not advance the event offset. Every other framed event advances the offset before JSON/object validation, including malformed, primitive and unknown payloads.
+- `message_stream_complete` is terminal. Both terminal markers stop the async stream adapter without consuming later events.
+- `resume_conversation_token` stores only a non-empty token and string conversation ID. `stream_handoff` requires an options array with an object option and stored resume state, rejects a conflicting string conversation ID, and yields the source-shaped continuation `{ conversationId, eventOffset, token }`. It does not open a network connection or perform the `/resume` request.
+- Normal message dispatch accepts only assistant/tool roles and non-empty message IDs. Plain text parts are accumulated by message ID and emit only an appended suffix when the new content starts with the prior content. Conversation-state updates carry the changed conversation ID and parent message ID. Tool, thoughts, reasoning-recap and non-default recipient messages are separated from visible assistant text.
+- The delta helper validates slash-delimited paths (2,048-character and 64-segment limits), JSON-pointer `~1`/`~0` escapes, unsafe path segments, and the six source-observed operations: Add, Append, Patch, Remove, Replace and Truncate. It preserves prior channel/operation/path values when later delta envelopes omit them. The event decoder emits validated normalized delta operations; applying them to a channel's full message state remains caller/worker integration work because the exact state seed and ownership are not established here.
+- The separate response processor implements the observed 16 ms append batching, final content flush before completion/failure, DIL takeover of the text-render path, silent cancellation, and timer cleanup.
+
+### Deliberately not guessed / remaining event contracts
+
+The static source trace does not provide complete field paths and nested generated schemas for every response subtype. The following are therefore not claimed as implemented:
+
+- Exact visually-hidden message marker and exact thinking-preamble metadata key. The current decoder separates the verified role/content-type/recipient cases; it does not claim to filter every visually hidden message.
+- The full reasoning accumulator algorithm and its terminal snapshot. The decoder routes verified reasoning-class messages separately, but does not synthesize a source-equivalent accumulated reasoning snapshot.
+- Exact DIL metadata/content extraction and DIL result schema, including streamed conversation metadata dependencies.
+- Exact location and complete schema for `$content_references` / entity-reference payloads and their deduplication path.
+- The complete generated event subtype/polymorphic schema set beyond the verified message, delta, resume-token, handoff and terminal contracts.
+- The worker's three-handoff orchestration ceiling, close/cancel/reconnect ordering, exact resume HTTP request execution, and the special transport-close-after-text completion classification. The exact resume request contract is documented above, but no transport is implemented here.
+- The response processor's Markdown block conversion and completion delay. ChatJS's private processor currently reports accumulated text and streaming/final state without importing Android UI Markdown dependencies.
+- Server behavior after user interruption, history reconciliation, and authorized live-session interoperability.
+
+No public exports/types, HTTP transport, authentication, DPoP, guest session, retry policy or network operation was added. The helper is deterministic and side-effect-free apart from its local 16 ms response-render timer. Deterministic coverage is in `tests/android-conversation-event-decoder.test.cjs`; CI verification is recorded in the session/continuity records after the final main-head run.
