@@ -1291,3 +1291,16 @@ Subagent 2 added private `src/chatgpt/android-conversation-event-decoder.cjs`, l
 Important limitations: no public API/types, transport, auth/session, direct worker, `/resume` network request, or guest flow was added. The full generated event schema set remains incomplete: exact visually-hidden/thinking-preamble markers, reasoning accumulator snapshots, DIL extraction/schema, entity-reference nesting, Markdown block parsing and completion delay are not fully traced. Delta envelopes are normalized/validated but not applied to an invented channel-state seed. See the 2026-12-01 addenda in `ANDROID_CLIENT_PROTOCOL_FINDINGS.md`, `ANDROID_COVERAGE_AUDIT.md` and `TODO.md`.
 
 Before closeout, inspect latest main for concurrent changes, verify the final CI and CodeQL runs after the last code commit, inspect the archive fixture/build, and keep the remaining schema/workflow gaps open. No authorized live conversation, interruption/recovery or history synchronization test is possible until transport, secure signer and account prerequisites are implemented.
+
+## Subagent 1 — Android guest session protocol handoff — 2026-12-01
+
+Read `docs/ANDROID_GUEST_SESSION_PROTOCOL_TRACE.md` before continuing this slice. The investigation revalidated XAPK/base APK and relevant DEX/Valdi hashes; it confirms the three-state local SessionManager model, metadata serializer, initial guest fallback, mutex/local DataStore transition, local unauthenticated-state refresh, post-logout restart and retired guest-directory cleanup.
+
+Critical boundaries:
+- RootViewModel's install-referrer AccountSelector path is not guest creation. Its later `Lgs31.b → Lau31.G` fallback is the local SessionManager path.
+- `Lis31 → Llzx.u → Lau31.u` is local state reconciliation in the inspected method body, despite the “refresh unauthenticated session” log label.
+- `/backend-anon/f/conversation*` constants are used by `Lx4k0` LocationCookieInitializer for `locationPermissionCookieSettings`, not proven guest composer routes.
+- Authenticated `ChatGPTDirectResponseClient` requires account accessToken + accountId, uses authenticated backend conversation route and integrity gates; guest parity is unproven.
+- Temporary Chat is separate conversation-mode UI/metadata, not `Lvr71.AnonymousSession`.
+
+The exact guest create/refresh request, identity source, composer prepare/send, guest stream protocol and server expiration/retirement remain unresolved. No guest runtime code was added because the source-backed wire contract is incomplete. Continue from the injected guest service/provider and actual guest composer caller; do not repeat the local SessionManager or route-attribution investigation unless new source evidence changes it.
