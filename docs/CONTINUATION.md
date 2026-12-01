@@ -1352,3 +1352,19 @@ Resume from the provider/factory binding, not another global route scan. The cur
 #### Subagent 4 package-verification correction — 2026-12-01
 
 CI initially found that the package-consumer verifier requires every CommonJS/ESM file under src/ to be in the archive. The private transport source was therefore added to the archive allowlist and archive test expected list, and to the package syntax-check chain. No package runtime dependency, package export, public type declaration or package-consumer algorithm was changed. Initial code test run passed 233/233; full verification of the corrected archive commit is pending.
+
+
+## Subagent 3 — package compatibility and portability handoff — 2026-12-01
+
+Package reliability changes are on main:
+- `0011e800bbb00403b8f9549bccdd61ef8808e5b1`: root `.gitattributes` enforces LF for tracked text and fixes Windows generated-doc checks.
+- `e1044d325fa3b595463b9505bb1dd9ca84c11f76`: private `src/chatgpt/android-http-transport.cjs` is included in the existing archive allowlist and archive expected-file test; package syntax check includes it. This does not export or wire the Subagent 4 module.
+- `c311defd2c5ffd7fd1ae8fe61d782aeead8386dc`: gzip OS marker normalized to 255; archive regression asserts it and artifact comparison proves identical compressed archive bytes across the inspected Ubuntu/Windows Node matrix.
+- `432e4b84dc15b640cd01056b34b2e2efa1ed5b08`: pin stable OS runner labels.
+- `acb75b8c56207a9f354a636c820273fd360afc32`: use supported `macos-15-intel` label.
+
+Latest CI run `46709472634` has seven passing jobs: Ubuntu 26.04 Node 22.23.5/24.22.3/26.13.1; Windows Server 2025 Node 22.23.5/24.22.3/26.14.0; macOS 15.7.9 Intel Node 24.19.0. All seven ran the complete `npm run check`, 233 tests, 23-file archive, installed CommonJS/ESM consumers, and NodeNext TypeScript fixtures with no skipped tests. macOS 15 Intel Node 22.x and 26.x remained queued at handoff. CodeQL `46709472589` passed.
+
+Archive SHA-256: compressed `ChatJS.tar.gz` `d688bd630a0c0203a21d7d922b2c996f5ffaf9551af8e398b9bbc74557b85db9`; decompressed TAR `148de727294aaa627875e9364c23801caaa80e20e19bcce2fcf4f22ed5449524`. Both match on Ubuntu, Windows, and the completed macOS artifact.
+
+**Next Subagent 3 action:** recheck the two queued macOS jobs in CI run `46709472634`. Only mark macOS 22/26 complete after those exact jobs pass. Keep architecture-specific host-adapter compatibility out of scope until adapters exist.

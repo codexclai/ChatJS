@@ -1115,3 +1115,13 @@ Never create branches or worktrees. Keep all repository work on main.
 
 - [x] Add the private transport module to the syntax-check command and distribution archive allowlist, and add its path to the archive manifest regression test. Subagent 3 committed the minimal package changes in e1044d325fa3b595463b9505bb1dd9ca84c11f76 after the first archive verification identified the source-module completeness invariant.
 - [ ] Verify npm run check, archive contents and CI/CodeQL on the final combined main head.
+
+
+## Subagent 3 — cross-platform package reliability — 2026-12-01
+
+- [x] Reproduce and fix Windows generated-document CRLF/LF mismatch with root `.gitattributes`.
+- [x] Include Subagent 4's private ordinary HTTP source in the archive manifest, archive fixture, and syntax-check inventory; keep its public export surface unchanged.
+- [x] Normalize the gzip OS header byte and assert the normalized marker so the package archive is byte-identical across inspected Ubuntu, Windows, and macOS artifacts.
+- [x] Verify the complete 233-test package check on Ubuntu 26.04 and Windows Server 2025 for Node 22.x, 24.x and 26.x; verify macOS 15 Intel on Node 24.19.0.
+- [ ] Recheck macOS 15 Intel Node 22.x and 26.x jobs in CI run 46709472634; both were queued at the latest inspection and must not be marked complete until they pass.
+- [x] Keep matrix failures independent with `fail-fast: false`; use OS+Node-specific artifact names and avoid canceling in-flight matrices on concurrent main pushes.

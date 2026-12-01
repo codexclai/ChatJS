@@ -138,3 +138,48 @@ The previous single-LTS limitation is superseded. CI now tests Node.js `22.x`, `
 - Added a focused SSE regression that instruments a real AbortSignal and proves its registered abort listener is removed on both normal EOF and cancellation. This is an explicit resource-cleanup invariant not previously asserted by the suite.
 - The matrix/cleanup change is on commit `ad86485`; the subsequent `engines >=22` package/lockfile metadata change is on `c2180968`. CI `46691882488` and CodeQL `46691882413` both completed successfully on the latest code/package head `c2180968e886e012ce4decb0ca627e4b6d94a628`; all three Node matrix jobs passed.
 - The package compatibility boundary is now Node.js 22 or newer, with CI coverage for Node 22, 24 and 26 on Ubuntu. This does not claim Windows/macOS or architecture-specific host-adapter compatibility; those remain a separate future matrix once host adapters exist.
+
+
+## Cross-platform package portability verification — 2026-12-01
+
+### Reproduced defects and fixes
+
+1. **Windows generated-document line endings.** Windows Server 2025 checked out generated Markdown with CRLF while `docs:check` regenerated LF and compared exact bytes. The Windows Node 24.22.3 and 26.14.0 jobs on CI run `46706743812` failed at `docs:check`; lint and install had passed. Added root `.gitattributes` with `* text=auto eol=lf` in commit `0011e800bbb00403b8f9549bccdd61ef8808e5b1`. Subsequent Windows Node 22/24/26 runs passed the exact generated-doc check.
+
+2. **New private source omitted from the distribution archive.** Subagent 4 added `src/chatgpt/android-http-transport.cjs` and its tests without adding the source to the existing explicit archive allowlist. CI run `46707665844` reproduced `Source module missing from archive: src/chatgpt/android-http-transport.cjs` after all 233 unit tests passed. The failure was observed on Ubuntu, Windows and macOS. Commit `e1044d325fa3b595463b9505bb1dd9ca84c11f76` added the source to `scripts/build-module-archive.cjs`, the archive expected-file fixture, and the package syntax-check command. The transport remains private, unexported and unwired; inclusion in the source archive does not add a public package export.
+
+3. **Platform-specific gzip metadata.** Before normalization, the Windows and Unix `ChatJS.tar.gz` files differed at exactly byte 9 of the gzip header (OS marker 10 on Windows, 3 on Unix), even though their decompressed TAR payloads were byte-identical. Commit `c311defd2c5ffd7fd1ae8fe61d782aeead8386dc` normalizes the gzip OS marker to 255 and adds an archive regression assertion. The resulting gzip archive is byte-identical across the six Ubuntu/Windows Node 22/24/26 artifacts inspected.
+
+### CI matrix and exact results
+
+The workflow now uses `fail-fast: false`, stable runner labels `ubuntu-26.04`, `windows-2025`, and `macos-15-intel`, and artifact names containing both OS and Node version. There is deliberately no workflow-level cancellation group: a push from another subagent does not cancel an in-flight matrix. Each workflow run retains its own artifacts and results; older runs can queue behind newer pushes.
+
+Latest inspected run: CI `46709472634` on workflow commit `acb75b8c56207a9f354a636c820273fd360afc32`. The package source is the same as code commit `c311defd2c5ffd7fd1ae8fe61d782aeead8386dc`.
+
+| Runner label and observed image | Node.js version | Result |
+| --- | ---: | --- |
+| Ubuntu 26.04.1 LTS; `ubuntu-26.04` image `20261122.9.1` | 22.23.5 | Pass — 233/233, 0 skipped |
+| Ubuntu 26.04.1 LTS; `ubuntu-26.04` image `20261122.9.1` | 24.22.3 | Pass — 233/233, 0 skipped |
+| Ubuntu 26.04.1 LTS; `ubuntu-26.04` image `20261122.9.1` | 26.13.1 | Pass — 233/233, 0 skipped |
+| Windows Server 2025 build 10.0.26100; `windows-2025-vs2026` image `20261123.321.1` | 22.23.5 | Pass — 233/233, 0 skipped |
+| Windows Server 2025 build 10.0.26100; `windows-2025-vs2026` image `20261123.321.1` | 24.22.3 | Pass — 233/233, 0 skipped |
+| Windows Server 2025 build 10.0.26100; `windows-2025-vs2026` image `20261123.321.1` | 26.14.0 | Pass — 233/233, 0 skipped |
+| macOS 15.7.9; `macos-15-intel` / `macos-15` image `20260824.0482.1` | 24.19.0 | Pass — 233/233, 0 skipped |
+| macOS 15 Intel | 22.x | Queued at last inspection; not verified |
+| macOS 15 Intel | 26.x | Queued at last inspection; not verified |
+
+Each completed job ran `npm ci --ignore-scripts --no-audit --no-fund` and `npm run check`, including syntax checks, generated docs/link checks, unit tests, archive build, manifest verification, installed CommonJS/ESM parity and the two NodeNext TypeScript consumer fixtures (TypeScript 5.9.3). The archive contains 23 regular files (16 source modules, 3 declarations, and 4 package metadata/documentation files). No tests were skipped in the seven completed matrix jobs.
+
+CodeQL run `46709472589` passed on workflow commit `acb75b8c56207a9f354a636c820273fd360afc32`.
+
+### Archive verification
+
+Across the six Ubuntu/Windows artifacts from CI run `46708871184` and the macOS 15 Node 24 artifact from run `46709472634`:
+
+- `ChatJS.tar.gz` SHA-256: `d688bd630a0c0203a21d7d922b2c996f5ffaf9551af8e398b9bbc74557b85db9`
+- Decompressed TAR payload SHA-256: `148de727294aaa627875e9364c23801caaa80e20e19bcce2fcf4f22ed5449524`
+- Both hashes match across Ubuntu 26.04, Windows Server 2025, and macOS 15 Intel artifacts inspected. The outer GitHub artifact ZIP digests are per-run/per-platform and are not the inner package archive hash.
+
+### Remaining compatibility boundary
+
+The current package has complete Node 22/24/26 verification on Ubuntu 26.04 and Windows Server 2025, and Node 24.19.0 verification on macOS 15 Intel. macOS Node 22 and Node 26 remain queued and are not claimed as passing. Recheck CI run `46709472634` before extending the macOS claim. No Windows/macOS host-adapter behavior, additional OS releases, or complete architecture matrix is certified by these package checks.

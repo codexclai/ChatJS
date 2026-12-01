@@ -2161,3 +2161,13 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 
 
 - CI run 46707393654 exposed a duplicate-header test assertion issue and unreferenced timeout handles; both were corrected in 44bcca3b77f1191439988fd17cd43380b91a7ac0. The corrected test run reported 233/233 passing, but package verification then failed because every src module must be in the archive. Subagent 3 independently committed the minimal syntax-check, archive allowlist and archive expected-path entries in e1044d325fa3b595463b9505bb1dd9ca84c11f76. Full verification is being run on the combined main head.
+
+
+## Subagent 3 — cross-platform package reliability — 2026-12-01
+
+- Extended package CI from Ubuntu-only to a nine-combination Ubuntu/Windows/macOS × Node 22/24/26 matrix, with `fail-fast: false`. Stable labels are now `ubuntu-26.04`, `windows-2025`, and `macos-15-intel`; artifact names include OS and Node version. No workflow-level cancellation is configured, so a concurrent main push does not cancel an in-flight matrix.
+- Reproduced the Windows CRLF/LF generated-doc failure and fixed it with `.gitattributes` LF normalization (commit `0011e800`).
+- Reproduced the archive omission after Subagent 4 added `src/chatgpt/android-http-transport.cjs`; all 233 tests passed before package consumer verification failed. Added the private module to the archive allowlist, expected-file fixture, and syntax check (commit `e1044d32`).
+- Compared real GitHub artifacts and found gzip byte 9 was the sole compressed-file difference between Windows and Unix; decompressed TAR payloads were identical. Normalized the OS marker to 255 and added a regression assertion (commit `c311defd`). The verified inner archive SHA-256 is `d688bd630a0c0203a21d7d922b2c996f5ffaf9551af8e398b9bbc74557b85db9`; decompressed TAR SHA-256 is `148de727294aaa627875e9364c23801caaa80e20e19bcce2fcf4f22ed5449524`.
+- Latest CI run `46709472634`: Ubuntu 26.04 passed Node 22.23.5, 24.22.3, 26.13.1; Windows Server 2025 passed 22.23.5, 24.22.3, 26.14.0; macOS 15.7.9 Intel passed Node 24.19.0. Every completed job passed 233/233 tests with 0 skips, built the 23-file archive, and passed installed CJS/ESM and NodeNext TypeScript consumer checks. macOS 15 Intel Node 22 and 26 jobs were still queued.
+- CodeQL `46709472589` passed on workflow commit `acb75b8c`. Do not describe the two queued macOS combinations as verified. Recheck run `46709472634` at the start of the next package-compatibility session.

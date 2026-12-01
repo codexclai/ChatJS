@@ -12,7 +12,7 @@ ChatJS must remain reusable across different Node.js applications, hosts, operat
 
 ## Runtime compatibility
 
-The package declares **Node.js >=22**. Continuous integration runs the complete check, test, archive, installed-package, and TypeScript consumer suite on Node.js 22.x, 24.x, and 26.x on Ubuntu. This version matrix does not yet certify Windows/macOS or architecture-specific host adapters; those will require separate verification when such adapters are implemented.
+The package declares **Node.js >=22**. CI runs the complete `npm run check` suite on Node.js 22.x, 24.x, and 26.x across Ubuntu 26.04 and Windows Server 2025; all six jobs have passed 233 tests, archive/manifest checks, installed CommonJS/ESM consumers, and NodeNext TypeScript fixtures. The macOS 15 Intel matrix is configured; Node.js 24.19.0 has passed the same checks, while the Node.js 22.x and 26.x jobs remained queued at the latest inspection. Host-adapter and architecture-specific behavior remain separately unverified.
 
 ## Product shape
 
