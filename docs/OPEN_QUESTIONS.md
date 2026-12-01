@@ -387,3 +387,17 @@ Ordinary request path `Lvqy`: redirects disabled; 30,000 ms connect/read timeout
 The earlier JNI-only questions about runtime registration, concrete Java manager and selected engine are now resolved by the expanded DEX trace. The app Context and ModuleFactoryRegistry path, Lbqd1/Luhs http/https router, native NativeBridge.setRuntimeManagerRequestManager injection, ordinary HttpURLConnection path, NativeStreamingHTTPClient factory/worker, DTO fields, ordinary response mapping, and primary streaming demand/callback behavior are documented in ANDROID_NATIVE_HTTP_MANAGER_TRACE.md. Ordinary requests disable redirects and use 30-second connect/read timeouts; the NativeStreamingHTTPClient module uploads a full byte array and emits 8192-byte response chunks; the separate HTTPRequestManager streaming handle uses byte-credit download demand and 65,536-byte upload credit. OAuth Ktor is separate.
 
 Remaining questions are limited to stripped C++ HTTPRequestManagerModuleFactory lookup, exact HTTPRequestManager streaming upload writer/re-credit and onUploadStopped, terminal/cancellation races, ordinary response InputStream closure, and Android platform URLConnection internals. Do not conflate NativeStreamingHTTPClient with HTTPRequestManager.performStreamingRequest and do not implement a transport until the remaining lifecycle contracts are proven.
+
+## Android accountless guest session protocol — 2026-12-01
+
+See [ANDROID_GUEST_SESSION_PROTOCOL_TRACE.md](ANDROID_GUEST_SESSION_PROTOCOL_TRACE.md).
+
+- What concrete injected service/provider issues the first-party guest create/replacement request from the `Lgs31.b → Lau31.G` SessionManager path? The inspected mutex/eligibility/DataStore methods are local only.
+- What generates or supplies the two opaque `Lxk8` values and associated `Lks31` state used to compose `sessions/guest-*` paths? Are they local identifiers or server-issued values? No provenance is established.
+- What are the exact guest create/refresh HTTP endpoint, method, headers, request/response DTOs, cookie/token handling, expiration trigger, replacement/rotation and failure semantics?
+- Which actual guest composer caller prepares/sends a message? The `/backend-anon/f/conversation*` constants belong to `LocationCookieInitializer`, not a proven composer.
+- Does guest conversation streaming reuse the authenticated `ChatGPTDirectResponseClient` SSE worker/event protocol, or use a separate transport? No guest branch/schema is traced.
+- What account/region/feature/entitlement/device/host prerequisites govern guest creation, and what exact conditions force sign-in?
+- Keep logged-out `AnonymousSession`, authenticated `LoggedInSession`, and Temporary Chat separate. Temporary Chat markers are conversation-mode UI/metadata, not proof of guest session behavior.
+
+Implementation remains blocked: do not invent guest IDs, tokens, cookies, endpoints or DTOs.
