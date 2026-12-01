@@ -408,11 +408,12 @@ test('stream consumer cancellation is silent and stops the response processor', 
   const calls = [];
   const processor = new AndroidConversationResponseProcessor({
     onPreparedContent: (...args) => calls.push(['content', ...args]),
+    onReasoning: () => controller.abort(),
     onComplete: () => calls.push(['complete']),
     onError: () => calls.push(['error'])
   });
   async function* stalled() {
-    yield Buffer.from('data: {"type":"unknown"}\\n\\n');
+    yield Buffer.from('data: {"message":{"id":"m","author":{"role":"tool"},"content":{"parts":["reasoning"]}}}\\n\\n');
     await new Promise((resolve) => controller.signal.addEventListener('abort', resolve, { once: true }));
   }
   const pending = consumeAndroidConversationStream(stalled(), processor, { signal: controller.signal });
