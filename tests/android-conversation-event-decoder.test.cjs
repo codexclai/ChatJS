@@ -155,20 +155,21 @@ test('invalid roles and missing message ids are ignored while offsets still adva
   assert.equal(decoder.eventOffset, 3);
 });
 
-test('entity references are emitted only when their JSON snapshot changes', () => {
+test('delta event decoder retains c, o and p while advancing event offsets', () => {
   const decoder = createAndroidConversationEventDecoder();
-  const refs = [{ start_idx: 0, end_idx: 4, entity: { name: 'Example' } }];
-  const make = (value) => event({
-    message: {
-      id: 'm',
-      author: { role: 'assistant' },
-      content: { content_type: 'text', parts: ['ok'] },
-      '$content_references': value
-    }
+  assert.deepEqual(decoder.decode(event({
+    type: 'delta', c: 'content', o: 'Append', p: '/parts/0', v: 'hello'
+  })).delta, {
+    channel: 'content', operation: 'Append', path: '/parts/0', value: 'hello'
   });
-  assert.deepEqual(decoder.decode(make(refs)).entityReferences, refs);
-  assert.equal(decoder.decode(make(refs)).entityReferences, undefined);
-  assert.deepEqual(decoder.decode(make([])).entityReferences, []);
+  assert.deepEqual(decoder.decode(event({ type: 'delta', v: ' world' })).delta, {
+    channel: 'content', operation: 'Append', path: '/parts/0', value: ' world'
+  });
+  assert.equal(decoder.eventOffset, 2);
+  assert.throws(() => decoder.decode(event({ type: 'delta', o: 'Move', v: 1 })), {
+    code: 'CHATGPT_ANDROID_DELTA_UNKNOWN_OPERATION'
+  });
+  assert.equal(decoder.eventOffset, 3);
 });
 
 test('delta paths decode JSON-pointer escapes and reject malformed, oversized and unsafe paths', () => {
