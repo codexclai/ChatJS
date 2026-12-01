@@ -2,6 +2,7 @@
 
 const DEFAULT_MAX_LINE_LENGTH = 1024 * 1024;
 const DEFAULT_MAX_EVENT_BYTES = 8 * 1024 * 1024;
+const MAX_DECODE_CHUNK_BYTES = 16 * 1024;
 const typedArrayTagGetter = Object.getOwnPropertyDescriptor(
   Object.getPrototypeOf(Uint8Array.prototype),
   Symbol.toStringTag
@@ -290,15 +291,27 @@ async function* parseServerSentEvents(source, options = {}) {
         });
       }
 
-      let text = decoder.decode(result.value, { stream: true });
-      if (firstText) {
-        firstText = false;
-        if (text.startsWith('\uFEFF')) {
-          text = text.slice(1);
-        }
-      }
+      // A source may yield a very large byte array. Decode bounded views so
+      // transient UTF-16 text allocation stays bounded and events can be
+      // delivered before the remainder of that source chunk is decoded.
+      for (
+        let offset = 0;
+        offset < result.value.byteLength;
+        offset += MAX_DECODE_CHUNK_BYTES
+      ) {
+        const end = Math.min(offset + MAX_DECODE_CHUNK_BYTES, result.value.byteLength);
+        const bytes = Uint8Array.prototype.subarray.call(result.value, offset, end);
+        let text = decoder.decode(bytes, { stream: true });
 
-      yield* processText(text);
+        if (firstText) {
+          firstText = false;
+          if (text.startsWith('\uFEFF')) {
+            text = text.slice(1);
+          }
+        }
+
+        yield* processText(text);
+      }
     }
 
     let finalText = decoder.decode();
