@@ -41,6 +41,11 @@ test('message_stream_complete increments offset and terminates', () => {
   });
 });
 
+test('event offset overflow fails instead of losing integer precision', () => {
+  const decoder = createAndroidConversationEventDecoder({ eventOffset: Number.MAX_SAFE_INTEGER });
+  assert.throws(() => decoder.decode(event({ type: 'future_event' })), { code: 'CHATGPT_ANDROID_EVENT_OFFSET_LIMIT' });
+});
+
 test('malformed JSON, primitive payloads and unknown event types advance offset but are ignored', () => {
   const decoder = createAndroidConversationEventDecoder();
   assert.deepEqual(decoder.decode(event('{')), { complete: false, ignored: true, eventOffset: 1 });
@@ -234,6 +239,16 @@ test('delta decoder retains channel, operation and path when omitted by later de
   assert.equal(result.operation, 'Append');
   assert.equal(result.path, '/text');
   assert.equal(result.value.text, 'abc');
+});
+
+test('delta object append safely preserves an own __proto__ JSON key', () => {
+  const source = JSON.parse('{"safe":1}');
+  const extra = JSON.parse('{"__proto__":{"polluted":true},"other":2}');
+  const result = applyAndroidConversationDelta(source, { c: 'content', o: 'Append', p: '', v: extra }).value;
+  assert.equal(result.safe, 1);
+  assert.equal(result.other, 2);
+  assert.equal(Object.prototype.polluted, undefined);
+  assert.equal(Object.prototype.hasOwnProperty.call(result, '__proto__'), true);
 });
 
 test('delta decoder rejects unknown operations, invalid truncation and malformed patch', () => {
