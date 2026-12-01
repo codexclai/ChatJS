@@ -100,6 +100,15 @@ test('stream handoff preserves the current offset and rejects a different conver
   });
 });
 
+test('decoder bounds tracked message snapshots and validates the configured limit', () => {
+  assert.throws(() => createAndroidConversationEventDecoder({ maxTrackedMessages: 0 }), { code: 'CHATGPT_ANDROID_EVENT_INVALID_OPTIONS' });
+  const decoder = createAndroidConversationEventDecoder({ maxTrackedMessages: 1 });
+  const make = (id, text) => event({ message: { id, author: { role: 'assistant' }, content: { parts: [text] } } });
+  assert.equal(decoder.decode(make('m1', 'one')).delta, 'one');
+  assert.equal(decoder.decode(make('m2', 'two')).delta, 'two');
+  assert.equal(decoder.decode(make('m1', 'one!')).delta, 'one!');
+});
+
 test('assistant text is emitted incrementally by message id and conversation state is separate', () => {
   const decoder = createAndroidConversationEventDecoder();
   const first = decoder.decode(event({
@@ -325,6 +334,14 @@ test('stream adapter propagates cancellation from the generic SSE parser', async
     }
   })();
   await assert.rejects(consume, { code: 'CHATJS_SSE_ABORTED' });
+});
+
+test('response processor enforces a configurable UTF-8 content buffer limit', () => {
+  const processor = new AndroidConversationResponseProcessor({}, { maxContentBytes: 4 });
+  processor.append('🐈');
+  assert.throws(() => processor.append('x'), { code: 'CHATGPT_ANDROID_EVENT_BUFFER_LIMIT' });
+  processor.cancel();
+  assert.throws(() => new AndroidConversationResponseProcessor({}, { maxContentBytes: 0 }), { code: 'CHATGPT_ANDROID_EVENT_INVALID_OPTIONS' });
 });
 
 test('response processor batches appends on the source-observed 16 ms render cadence', async () => {
