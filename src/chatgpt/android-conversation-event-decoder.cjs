@@ -378,8 +378,9 @@ function nextAndroidConversationHandoffCount(currentCount) {
 }
 
 function isAndroidConversationCloseAfterText(error, hasReceivedText) {
-  return hasReceivedText === true && error !== null && error !== undefined &&
-    error.message === 'The SSE connection closed after text has already been received';
+  if (hasReceivedText !== true || error === null || error === undefined) return false;
+  const expected = 'The SSE connection closed after text has already been received';
+  return error.message === expected || (error.cause && error.cause.message === expected);
 }
 
 async function* decodeAndroidConversationStream(source, options = {}) {
@@ -388,6 +389,48 @@ async function* decodeAndroidConversationStream(source, options = {}) {
     const update = decoder.decode(event);
     yield update;
     if (update.complete) return;
+  }
+}
+
+function dispatchAndroidConversationUpdate(processor, update) {
+  if (!(processor instanceof AndroidConversationResponseProcessor) || !isObject(update)) {
+    throw new AndroidConversationEventError('A response processor and decoded update are required.', 'CHATGPT_ANDROID_EVENT_INVALID_DISPATCH');
+  }
+  if (update.conversationState !== undefined) processor.conversationState(update.conversationState);
+  if (typeof update.delta === 'string' && update.delta.length > 0) processor.append(update.delta);
+  if (update.reasoning !== undefined) processor.reasoning(update.reasoning);
+  if (update.entityReferences !== undefined) processor.entityReferences(update.entityReferences);
+  if (update.dilResult !== undefined) processor.dilResult(update.dilResult);
+  if (update.complete === true) processor.complete();
+}
+
+async function consumeAndroidConversationStream(source, processor, options = {}) {
+  if (!(processor instanceof AndroidConversationResponseProcessor)) {
+    throw new AndroidConversationEventError('A response processor is required.', 'CHATGPT_ANDROID_EVENT_INVALID_DISPATCH');
+  }
+  let eventOffset = options.eventOffset === undefined ? 0 : options.eventOffset;
+  try {
+    for await (const update of decodeAndroidConversationStream(source, options)) {
+      eventOffset = update.eventOffset;
+      dispatchAndroidConversationUpdate(processor, update);
+      if (update.complete) return Object.freeze({ status: 'complete', eventOffset });
+    }
+    if (options.signal && options.signal.aborted) {
+      processor.cancel();
+      return Object.freeze({ status: 'cancelled', eventOffset });
+    }
+    return Object.freeze({ status: 'incomplete', eventOffset });
+  } catch (error) {
+    if (error && error.code === 'CHATJS_SSE_ABORTED') {
+      processor.cancel();
+      return Object.freeze({ status: 'cancelled', eventOffset });
+    }
+    if (isAndroidConversationCloseAfterText(error, processor.hasReceivedText())) {
+      processor.complete();
+      return Object.freeze({ status: 'complete', eventOffset, reason: 'transport_closed_after_text' });
+    }
+    processor.fail(error, error && error.code);
+    return Object.freeze({ status: 'failed', eventOffset, error });
   }
 }
 
@@ -507,6 +550,8 @@ module.exports = Object.freeze({
   buildAndroidConversationResumeRequest,
   isAndroidConversationCloseAfterText,
   nextAndroidConversationHandoffCount,
+  dispatchAndroidConversationUpdate,
+  consumeAndroidConversationStream,
   decodeDeltaPath,
   applyAndroidConversationDelta,
   AndroidConversationResponseProcessor
