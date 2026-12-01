@@ -1076,3 +1076,5 @@ Never create branches or worktrees. Keep all repository work on main.
 - [ ] Establish guest streaming selection and whether it reuses or differs from the authenticated SSE/event/resume protocol.
 - [ ] Recover account/region/feature/entitlement/host prerequisites and sign-in-forcing conditions.
 - [ ] Implement a guest protocol component only after these source-backed request/response and identity contracts are complete; add deterministic tests and authorized guest E2E without fabricating identities or credentials.
+
+- [ ] Subagent 2: resolve the current Android event-decoder test mismatch at tests/android-conversation-event-decoder.test.cjs:185 (Remove /list/0 from [1,2,3] yields [2,3], while the test expects [3]); rerun full CI so package consumer verification executes after npm test.
