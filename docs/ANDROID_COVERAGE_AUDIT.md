@@ -161,3 +161,24 @@ The new [ANDROID_GUEST_SESSION_PROTOCOL_TRACE.md](ANDROID_GUEST_SESSION_PROTOCOL
 The anonymous URL constants are attributed to `LocationCookieInitializer` during `locationPermissionCookieSettings`; they are not guest composer route evidence. The authenticated `ChatGPTDirectResponseClient` builds Bearer/account headers and uses the authenticated backend conversation route with integrity gating; guest parity is unproven. No `/backend-anon` string appears in the 111 decompressed Valdi modules, a bounded negative result only. Temporary Chat has separate UI/conversation metadata and must not be conflated with the guest session enum.
 
 No guest runtime code was justified or added. Guest create/refresh, composer prepare/send, guest streaming, identity provenance and server expiration/retirement remain unknown.
+
+
+## Addendum — private Android conversation event-decoder slice — 2026-12-01
+
+The earlier matrix statement that no product-specific event decoder exists is superseded for the narrow verified slice below. ChatJS now has a private `android-conversation-event-decoder.cjs` layered on the existing generic SSE parser, with deterministic tests. This does not promote Android conversation streaming to an implemented client workflow.
+
+**Implemented/tested locally in the module:**
+- Android event offsets, malformed/unknown event ignore behavior, `[DONE]` and `message_stream_complete` terminal dispatch.
+- Resume token storage and non-terminal stream-handoff continuation validation, including missing-state and conversation-mismatch errors.
+- Assistant/tool message role and ID validation, text suffix extraction per message ID, conversation-state updates, and separation of verified reasoning-class messages from visible text.
+- Source-observed delta operation/path helper: Add, Append, Patch, Remove, Replace, Truncate; JSON-pointer escaping, unsafe path rejection, retained c/o/p envelope fields, and malformed operation/value errors.
+- Response processor append batching at 16 ms, final flush before completion/failure, silent cancel, and timer cleanup.
+- Async adapter over generic SSE framing; abort and source cleanup remain owned by the generic parser.
+
+**Still not implemented / not proven:**
+- No Android conversation request, response transport, authenticated session, guest session, `/resume` HTTP execution, worker message correlation, or three-handoff orchestration.
+- No full generated event subtype/polymorphic payload inventory. Exact visually-hidden and thinking-preamble markers, reasoning accumulator snapshots, DIL extraction/schema, entity-reference payload nesting/deduplication, Markdown block parsing and completion delay remain incomplete.
+- Delta envelopes are normalized and validated; channel-state seed/ownership and full integration into the worker's response object are not established.
+- No authorized live ChatGPT interoperability, interruption recovery, or history synchronization tests.
+
+The decoder is private and absent from public entry points/types. It adds no transport/authentication behavior and performs no network requests. See the 2026-12-01 addendum in `ANDROID_CLIENT_PROTOCOL_FINDINGS.md` for evidence boundaries.
