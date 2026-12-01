@@ -10,6 +10,10 @@ The goal is to adapt the real client behavior to Node.js—not to imitate visibl
 
 ChatJS must remain reusable across different Node.js applications, hosts, operating systems, and deployment environments. It is not a device-specific mobile/desktop app and does not assume particular hardware. ChatJS is independent and is not affiliated with or endorsed by OpenAI.
 
+## Runtime compatibility
+
+The package declares **Node.js >=22**. Continuous integration runs the complete check, test, archive, installed-package, and TypeScript consumer suite on Node.js 22.x, 24.x, and 26.x on Ubuntu. This version matrix does not yet certify Windows/macOS or architecture-specific host adapters; those will require separate verification when such adapters are implemented.
+
 ## Product shape
 
 Intended areas include:
