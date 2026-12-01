@@ -92,6 +92,8 @@ function createArchive() {
 
   chunks.push(Buffer.alloc(1024));
   const archive = gzipSync(Buffer.concat(chunks), { level: 9 });
+  // Normalize gzip's platform-specific OS marker for byte-identical archives.
+  archive[9] = 255;
 
   fs.mkdirSync(outputDirectory, { recursive: true });
   fs.writeFileSync(outputPath, archive);

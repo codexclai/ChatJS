@@ -41,7 +41,9 @@ test('ChatJS distribution archive contains only the documented module files', ()
     path.join(root, 'scripts', 'build-module-archive.cjs')
   ]);
 
-  const archive = gunzipSync(fs.readFileSync(archivePath));
+  const compressedArchive = fs.readFileSync(archivePath);
+  assert.equal(compressedArchive[9], 255, 'gzip OS marker is normalized across platforms');
+  const archive = gunzipSync(compressedArchive);
   const entries = new Map();
   let offset = 0;
 
