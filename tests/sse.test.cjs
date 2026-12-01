@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Readable } = require('node:stream');
+const vm = require('node:vm');
 const { ServerSentEventError, parseServerSentEvents } = require('../src/sse.cjs');
 
 function byteChunks(text, chunkSizes = [text.length]) {
@@ -219,6 +220,23 @@ test('counts empty data-field framing toward the event byte limit', async () => 
   );
 });
 
+
+test('accepts Uint8Array chunks created in another Node VM realm', async () => {
+  const foreignBytes = vm.runInNewContext(
+    'new Uint8Array([100, 97, 116, 97, 58, 32, 99, 114, 111, 115, 115, 45, 114, 101, 97, 108, 109, 10, 10])'
+  );
+  const foreignClampedBytes = vm.runInNewContext('new Uint8ClampedArray([1, 2, 3])');
+
+  assert.equal(foreignBytes instanceof Uint8Array, false);
+  assert.deepEqual(await collect(asyncChunks([foreignBytes])), [
+    { type: 'message', data: 'cross-realm', lastEventId: '' }
+  ]);
+
+  await assert.rejects(
+    collect(asyncChunks([foreignClampedBytes])),
+    (error) => error instanceof ServerSentEventError && error.code === 'CHATJS_SSE_INVALID_CHUNK'
+  );
+});
 
 test('accepts Node.js Readable and WHATWG ReadableStream byte sources', async () => {
   const nodeSource = Readable.from([
