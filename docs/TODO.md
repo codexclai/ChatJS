@@ -1025,8 +1025,8 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Include Subagent 2's new Android conversation event decoder in the explicit package archive manifest and exact archive fixture; the consumer verifier had caught the omission.
 - [x] Accept genuine cross-realm Uint8Array SSE chunks while continuing to reject other typed-array/DataView inputs; add a Node vm regression.
 - [x] Decode large SSE source chunks in bounded 16 KiB windows so the parser does not allocate a full-chunk decoded string before enforcing limits or yielding events; cover a UTF-8 sequence split at the internal boundary.
-- [x] Subagent 2 corrected the Remove array test expectation after the package run exposed its mismatch; current-main full CI/CodeQL still needs final verification.
-- [ ] Verify CI and CodeQL on the new exception-safe close commits; update generated project-state verification metadata after results are available.
+- [x] Subagent 2 corrected the Remove array expectation and the later stream-consumer test issues; final shared-main CI and CodeQL passed on 49bb4104 (217/217 tests, 22-file archive, installed consumers).
+- [x] Verify exception-safe close, cross-realm Uint8Array and bounded SSE decoding on shared main: CI 46689552969 passed 217/217 tests, archive/consumer/NodeNext checks; CodeQL 46689552862 passed. Project state records the verified code commit.
 
 
 ## Android voice, media and host capability method trace — 2026-11-29 (Subagent 1)
@@ -1080,7 +1080,7 @@ Never create branches or worktrees. Keep all repository work on main.
 - [ ] Recover account/region/feature/entitlement/host prerequisites and sign-in-forcing conditions.
 - [ ] Implement a guest protocol component only after these source-backed request/response and identity contracts are complete; add deterministic tests and authorized guest E2E without fabricating identities or credentials.
 
-- [ ] Subagent 2: resolve the current Android event-decoder test mismatch at tests/android-conversation-event-decoder.test.cjs:185 (Remove /list/0 from [1,2,3] yields [2,3], while the test expects [3]); rerun full CI so package consumer verification executes after npm test.
+- [x] Subagent 2 resolved the event-decoder Remove fixture and stream-consumer lifecycle test failures; final shared-main CI passed 217/217 tests on 49bb4104.
 
 
 ## Android conversation event-decoder implementation — 2026-12-01
