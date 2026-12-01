@@ -2031,3 +2031,13 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 - Current code-bearing commit: 00a737e5410feba8039e932a45e68dd589d9494a. CI 46203130281 and CodeQL 46203130260 both passed. CI ran npm run check: 181/181 tests, 0 failures; archive/package consumer checks, CommonJS/ESM parity and NodeNext TypeScript consumers passed (TypeScript 5.9.3).
 - Inspected the final CI artifact: ZIP SHA-256 b914d007f407b9b98eff1ce9f4074131c527db51cd1cae88d7eaea8532eccbd5; ChatJS.tar.gz SHA-256 2449fccb1642a394955292959ee351ad6b13bd3d61e0f84c186bd40936fa87e5; 22 TAR entries including root directory, 21 package files.
 - No local checkout was available (GitHub DNS blocked clone), so local npm run check was unavailable. No app install/launch, login, account credentials, Play Integrity exchange or HTTP network request was used. No transport runtime was added.
+
+
+## 2026-12-01 — Subagent 3: current-main verification and exception-safe client close
+
+- Re-read AI_MEMORY and CONTINUATION, PRODUCT_STANDARD, PACKAGE_COMPATIBILITY_AUDIT and ANDROID_COVERAGE_AUDIT. Inspected current main, package scripts, CJS/ESM entry points, conditional exports, declarations, SSE implementation/tests, archive verifier and public API lifecycle tests; reviewed recent Subagent 2/4 findings. Main head at start: `cef5ffd143cf96696f1ac78fcc8b851ba23fa990`; only branch is `main`; no open issues or PRs.
+- Verified exact-head CI run `46203323205` and CodeQL run `46203323155` both succeeded on `cef5ffd`. CI log confirms current Node LTS Node 26.13.1, `npm ci`, `npm run check`, 181/181 tests, archive build with 21 module files, archive manifest/installed package verification, CommonJS and ESM consumer smoke tests, and strict NodeNext ESM/CJS TypeScript fixtures with TypeScript 5.9.3.
+- Independent lifecycle review found a real defect: `ChatJSClient.close()` skipped `removeAllListeners()` if any close observer threw. Because close is idempotent, the retained listeners could never be cleared by a later call. Updated implementation to remove all listeners in `finally`, while allowing EventEmitter's original listener exception to propagate. Added regression coverage for exception identity, normal stop-at-throw listener ordering, complete listener cleanup, closed state and repeated close.
+- Commits: `91bb042c1c7193595945f2ab714b8ba71a95147e` (runtime fix), `2f555240a7e9ac2705acddba9c1031a8571b2a2a` (test).
+- CI run `46686714936` and CodeQL run `46686714799` were queued for the runtime fix commit at last inspection. Final results must be checked before claiming the new regression passed.
+- No Android transport/product-specific decoder modules or tests were changed. No dependencies added. No local service/network request or telemetry added.
