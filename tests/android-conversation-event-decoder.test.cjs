@@ -360,8 +360,8 @@ test('stream consumer dispatches text and terminal completion through the respon
     onComplete: () => calls.push(['complete'])
   });
   const result = await consumeAndroidConversationStream(bytes(
-    'data: {"message":{"id":"m","author":{"role":"assistant"},"content":{"parts":["hello"]}}}\\n\\n',
-    'data: [DONE]\\n\\n'
+    'data: {"message":{"id":"m","author":{"role":"assistant"},"content":{"parts":["hello"]}}}\n\n',
+    'data: [DONE]\n\n'
   ), processor);
   assert.deepEqual(result, { status: 'complete', eventOffset: 1 });
   assert.deepEqual(calls, [['content', 'hello', false], ['complete']]);
@@ -374,7 +374,7 @@ test('stream consumer flushes before reporting non-cancellation failure', async 
     onError: (error, code) => calls.push(['error', code])
   });
   async function* broken() {
-    yield Buffer.from('data: {"message":{"id":"m","author":{"role":"assistant"},"content":{"parts":["part"]}}}\\n\\n');
+    yield Buffer.from('data: {"message":{"id":"m","author":{"role":"assistant"},"content":{"parts":["part"]}}}\n\n');
     throw new Error('transport failed');
   }
   const result = await consumeAndroidConversationStream(broken(), processor);
@@ -391,7 +391,7 @@ test('stream consumer treats the exact transport close after text as completion'
     onError: () => calls.push(['error'])
   });
   async function* closedAfterText() {
-    yield Buffer.from('data: {"message":{"id":"m","author":{"role":"assistant"},"content":{"parts":["part"]}}}\\n\\n');
+    yield Buffer.from('data: {"message":{"id":"m","author":{"role":"assistant"},"content":{"parts":["part"]}}}\n\n');
     throw new Error('The SSE connection closed after text has already been received');
   }
   const result = await consumeAndroidConversationStream(closedAfterText(), processor);
@@ -413,7 +413,7 @@ test('stream consumer cancellation is silent and stops the response processor', 
     onError: () => calls.push(['error'])
   });
   async function* stalled() {
-    yield Buffer.from('data: {"message":{"id":"m","author":{"role":"tool"},"content":{"parts":["reasoning"]}}}\\n\\n');
+    yield Buffer.from('data: {"message":{"id":"m","author":{"role":"tool"},"content":{"parts":["reasoning"]}}}\n\n');
     await new Promise((resolve) => controller.signal.addEventListener('abort', resolve, { once: true }));
   }
   const pending = consumeAndroidConversationStream(stalled(), processor, { signal: controller.signal });
