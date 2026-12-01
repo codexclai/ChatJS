@@ -102,19 +102,29 @@ The new NodeNext consumers check CJS `import = require`, ESM named/default impor
 
 ## Verification status
 
-**Changes are committed to `main`; full suite and CI verification remain pending.**
+<badge color="success">Verified</badge> The latest code-bearing commit in this audit, `49bb410407fc7d836edb9c4e462a063a1ae9d8f2`, passed CI run `46689552969` and CodeQL run `46689552862`. Subsequent `main` commits through `847687e5de726d6200a0cbca8955c337703aafe5` updated documentation/project-state records only; no runtime or test changes followed the verified code commit.
 
-- A direct `node --check src/sse.cjs` completed successfully in an isolated Node 22 VM.
-- The exact TypeScript 5.9.3 registry tarball was retrieved and its SHA-512 digest matched the committed package-lock integrity; `tsc --version` reported 5.9.3 after unpacking it in the temporary checkout.
-- The complete `npm ci` and `npm run check` did not complete in the remote VM. The full and focused `node --test` attempts also exceeded the VM execution limit without returning TAP results. The in-process package verifier was then simplified to use the TypeScript compiler API and dynamic ESM import rather than spawning child processes, but this latest verifier itself has not yet been executed.
-- GitHub combined commit status returned no statuses for the latest code head. The available GitHub workflow-run wrapper only returns pull-request-triggered runs, so it did not expose the push-triggered current-main CI run.
+CI evidence on Node.js `v26.13.1`:
 
-Therefore this report does **not** claim that the new regression tests passed, that both TypeScript fixtures compiled, that the tarball verifier completed, or that CI/CodeQL is green. CI is configured to run these gates after installing the pinned dev dependency; inspect the latest main-head workflow before treating compatibility as verified.
+- `npm ci --ignore-scripts --no-audit --no-fund` completed.
+- `npm run check` completed: generated project state synchronized, all 34 Markdown files passed local-link checks, **217/217 tests passed**, and the archive was built with 22 files.
+- Package verification passed: exact archive manifest/source parity, installed CommonJS/ESM parity, and both NodeNext TypeScript consumer fixtures (2 files, TypeScript 5.9.3).
+- The CI workflow's separate extracted-package CommonJS and ESM smoke tests passed.
+- CodeQL completed successfully on the same code commit.
+
+I also downloaded and inspected the actual CI artifact:
+
+- Artifact ID: `15509494153`; ZIP SHA-256: `33fd23729302d8b72cd1457f80fb4e3db88f713ed2170d85f6ff0a1bfaccfa5c`.
+- Inner `ChatJS.tar.gz` SHA-256: `419420f8db7eeaa8c51ddfab6d263f109c8e7e5d3667aa76ec98d7a368bcc31d`.
+- Archive contains the package metadata/docs, all 15 discovered `.cjs`/`.mjs` source modules (including the Android conversation event decoder), and all three declaration files. All seven package/export targets are present.
+- Manual extraction and installed CJS/ESM smoke tests passed; the extracted parser also accepted a genuine cross-realm Uint8Array.
+
+Local runtime spot checks ran under Node `v22.16.0` for the cross-realm typed-array and split-UTF-8 window behavior. The full project suite has been run in CI on Node 26.13.1; do not infer that a broader Node version support matrix is already certified.
 
 ## Remaining risks and handoff
 
-1. Check the latest CI run on the current `main` head. Resolve any TypeScript NodeNext declaration or archive-consumer failures before declaring package compatibility verified.
-2. Run CodeQL on the latest source changes and keep the generated project-state records synchronized after the CI result is known.
-3. If the declared Node.js support matrix expands, run these consumer and archive tests across that matrix rather than treating a single current-LTS run as universal support.
-4. Keep SSE source cleanup semantics explicit: the parser does not wait forever for an uncooperative `return()`, but the source itself must cooperate to actually release its own underlying resource.
-5. Keep product-specific Android streaming, transport and authorized end-to-end coverage tracked separately; this package audit is not evidence for those capabilities.
+1. The full test/check/package/CodeQL gate is green on code commit `49bb4104`; the current branch head is documentation-only commit `847687e5`. Re-run the current-head workflow if any subsequent code or test file changes.
+2. Only current Node.js LTS (26.13.1) has a full CI suite run. Node 22.16.0 has focused local smoke checks, not a full package matrix.
+3. An arbitrary async source that ignores both cancellation and `iterator.return()` can retain resources it owns; ChatJS requests cleanup without awaiting forever but cannot forcibly terminate the source.
+4. The 16 KiB decode window bounds ChatJS's transient decoded string allocation; it does not cap the original Uint8Array allocation supplied by the source.
+5. Keep product-specific Android transport, full event-schema coverage and authorized end-to-end interoperability tracked separately; this package audit is not evidence that a complete Android client workflow is implemented.
