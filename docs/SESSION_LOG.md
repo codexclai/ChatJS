@@ -2092,3 +2092,6 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 - Added a Node `vm` regression for cross-realm Uint8Array acceptance and Uint8ClampedArray rejection.
 - Commits: `2e1f6b9f00534b7cf3581bab26ef150db65fc006`, `c6530d9b42e6c4916d362e8ace7ee7cc7380f4ee`.
 - Subagent 2 separately corrected the Remove array expectation in commit `b3a04baa1775a5f3ac19d6227082f1dfd09fdbd8`; the previous full-suite failure is superseded. Current-main CI and CodeQL need confirmation after these changes.
+
+
+- Resume follow-up: added and tested pure direct-stream resume descriptor construction (path/body/header mapping), three-handoff ceiling and exact close-after-text completion predicate. These do not perform transport or request replay. Findings/TODO/continuity records updated. Commits: `90c4bc8e66f6f0d6273aefe47c73dc71967e0689`, `197da5ab7d3571352820e1f4c2327dba7647de7b`, `54dc4730bbc9512dded1a165edc312c1be2c072b`, `e8c4d025e491a4aa1173abee7de67d8c6115e0c1`, `d1dc9c9d1074a36f9af7b6316e22dc53d0154600`; documentation commits `0ff1ebd06dd0a4e3d764b132e27525e17f2c9da7`, `c6ffbf4751e61a10a72e8300247825eeffae0019`, `496118dff35541138588ecf2a3fd793d1d2b06e5`.
