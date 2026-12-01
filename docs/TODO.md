@@ -991,7 +991,7 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Trace native module registration, application Context, concrete Java HTTPRequestManager subclass/router and NativeStreamingHTTPClient module factory; identify HttpURLConnection as the app-level engine. The stripped C++ HTTPRequestManagerModuleFactory lookup remains open.
 - [x] Decode HTTPRequest/HTTPResponse and HTTPStreamingRequest/HTTPStreamingResponse fields, ordinary and NativeStreamingHTTPClient body ownership, response header mapping, requestBytes byte-credit demand, 65,536-byte upload credit, and primary response/data/terminal callback paths. The HTTPRequestManager streaming OutputStream writer/re-credit and onUploadStopped semantics remain open.
 - [x] Reconcile the Valdi HttpURLConnection paths with the separately traced OAuth Ktor client: no shared client/engine was found; do not assume Android platform URLConnection internals equal a direct OkHttpClient integration.
-- [ ] Implement and test the corresponding portable Node.js transport only after concrete transport behavior and legitimate auth/DPoP/integrity prerequisites are verified.
+- [x] Implement and test a private ordinary Node.js HTTP transport adapter from the verified HttpURLConnection-backed contract; integration remains blocked pending auth/DPoP/integrity prerequisites and review.
 
 
 ### Android Valdi HTTP manager JNI follow-up — 2026-11-28
@@ -1101,3 +1101,10 @@ Never create branches or worktrees. Keep all repository work on main.
 
 - [x] Connect Android decoded updates to the private response processor and consume the generic SSE stream with terminal completion, final flush, failure reporting, silent abort cancellation and exact close-after-text classification; normal nonterminal EOF remains incomplete.
 - [x] Add deterministic tests for consumer completion, flush-before-error, close-after-text completion and cancellation ordering.
+
+
+## Subagent 4 — ordinary Android HTTP adapter — 2026-12-01
+
+- [x] Implement a private ordinary-request Node.js adapter using built-in HTTP/HTTPS with byte request/response handling, no redirects, first-value response headers, normal HTTP error responses, separate sanitized transport failures, AbortSignal cleanup and source-guided 30-second connect/read timeout defaults. Dedicated local-server tests added.
+- [ ] Run and inspect CI/npm check and CodeQL for the adapter commit; confirm the exact test count and archive result before marking verification complete.
+- [ ] Review the private adapter integration boundary only after legitimate auth/DPoP/integrity prerequisites are independently verified. Do not collapse NativeStreamingHTTPClient or HTTPRequestManager.performStreamingRequest into this adapter.

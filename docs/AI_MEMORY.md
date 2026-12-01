@@ -674,3 +674,6 @@ Subagent 3 package reliability work is verified on code commit `49bb410407fc7d83
 Subagent 3 extended package compatibility verification on 2026-12-01: ChatJS now declares `engines.node >=22`, with independent Ubuntu CI jobs for Node 22.x, 24.x and 26.x. CI 46691712784 passed 218/218 tests, archive/package consumer verification and NodeNext TypeScript fixtures on 22.23.5, 24.22.3 and 26.13.1. The subsequent package/lockfile metadata commit `c2180968` passed the same three CI jobs in run 46691882488. An additional SSE regression verifies the parser removes its AbortSignal listener after normal EOF and abort cancellation. This does not certify Windows/macOS or host-specific adapter compatibility.
 
 The Node.js >=22 package metadata head `c2180968e886e012ce4decb0ca627e4b6d94a628` passed both CI `46691882488` (Node 22/24/26) and CodeQL `46691882413`.
+
+
+Subagent 4 added a private, unwired Node.js ordinary Android HTTPRequestManager transport adapter at src/chatgpt/android-http-transport.cjs with local HTTP/HTTPS tests. It handles only ordinary buffered requests; NativeStreamingHTTPClient, HTTPRequestManager streaming byte-credit and OAuth Ktor remain separate. Node-vs-Android timeout/TLS/agent differences and unresolved native streaming questions are documented in docs/ANDROID_ORDINARY_HTTP_TRANSPORT.md. CI verification is pending at handoff.

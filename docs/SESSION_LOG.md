@@ -2136,3 +2136,14 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 
 
 - Verification closure: CodeQL run `46691882413` completed successfully on `c2180968e886e012ce4decb0ca627e4b6d94a628`, matching the successful three-major CI run `46691882488`. The package/lockfile engine declaration is therefore checked alongside all three Node compatibility jobs.
+
+
+## 2026-12-01 — Subagent 4 ordinary Android HTTP transport implementation
+
+- Rechecked live main and confirmed no ordinary transport module/tests had been committed after the native HTTP trace.
+- Added private src/chatgpt/android-http-transport.cjs using built-in node:http/node:https only. No package runtime dependency, public export, credential handling, auth/session wiring, retries, prewarming or unsolicited requests.
+- Added tests/android-http-transport.test.cjs with local ephemeral HTTP/HTTPS servers and deterministic injected timeouts. Tests cover supported methods, binary/UTF-8/empty bytes, headers, redirect handling, HTTP error statuses, duplicate response header first-value behavior, connection/read timeouts, abort paths, transport error sanitization, listener cleanup and keep-alive shutdown.
+- Added docs/ANDROID_ORDINARY_HTTP_TRANSPORT.md and updated the native HTTP trace, Android protocol findings, TODO, root module documentation, project state, continuation and AI memory with the strict ordinary-vs-streaming boundary.
+- The private adapter is intentionally not exported, authenticated or wired into conversations; it is not included in the distribution archive pending integration/API review. Streaming implementations remain unimplemented.
+- Node timeout/socket/TLS/agent semantics differ from Android HttpURLConnection; details and unverified edges are documented.
+- Local execution was not available through the connected GitHub-only workspace; CI/npm check and CodeQL must be inspected after commit. Do not claim tests passed until the matching commit's CI completes.

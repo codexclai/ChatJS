@@ -339,3 +339,12 @@ The app-level Java HTTP engine and the main runtime wiring are now identified. R
 - any Android-version-specific platform URLConnection behavior, which cannot be derived from the app package alone.
 
 No ChatJS transport was added: the evidence identifies the platform engine but does not yet provide a complete, portable Node.js contract for all streaming and lifecycle details.
+
+
+## ChatJS private ordinary HTTP transport implementation — 2026-12-01
+
+The earlier statement above that no ChatJS transport was added is superseded for the **ordinary request path only**. ChatJS now contains a private Node.js adapter at src/chatgpt/android-http-transport.cjs, with dedicated local-server tests in tests/android-http-transport.test.cjs and implementation notes in docs/ANDROID_ORDINARY_HTTP_TRANSPORT.md.
+
+The adapter models the source-observed ordinary HTTPRequestManager request/response contract: HTTP/HTTPS, GET/POST/PUT/DELETE/PATCH, String-to-String request headers, byte-array request bodies, disabled redirects, 30-second connect/read inactivity timeouts, buffered byte response bodies, first-value duplicate response headers, HTTP statuses returned as responses, separate sanitized transport failures, and AbortSignal cleanup. The test-only factory injection permits deterministic short timeout and keep-alive tests.
+
+This is **not** an Android HttpURLConnection implementation or a claim of platform equivalence. Node DNS/TLS/agent/proxy/socket behavior and timeout edge cases differ. The adapter is deliberately not exported or wired into auth, conversation or session flows. The request DTO's priority field is not mapped because its effect was not established. The NativeStreamingHTTPClient module, HTTPRequestManager streaming byte-credit handle and OAuth Ktor client remain separate and unimplemented by this adapter. The C++ manager-factory lookup, streaming upload writer/re-credit, onUploadStopped, terminal/cancellation races and explicit Java response InputStream close remain open Android-source questions.
