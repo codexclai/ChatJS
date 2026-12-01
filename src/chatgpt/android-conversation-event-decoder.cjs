@@ -196,7 +196,6 @@ function createAndroidConversationEventDecoder(options = {}) {
   const messageContent = new Map();
   const deltaContext = {};
   const channelState = new Map();
-  let dilSnapshot;
   let entityReferencesSnapshot;
 
   function decode(event) {
@@ -290,8 +289,7 @@ function createAndroidConversationEventDecoder(options = {}) {
       const metadata = isObject(message.metadata) ? message.metadata : {};
       const reasoning = role === 'tool' || contentType === 'thoughts' ||
         contentType === 'reasoning_recap' || (message.recipient !== undefined &&
-        message.recipient !== 'all' && message.recipient !== 'assistant') ||
-        metadata.thinking_preamble === true;
+        message.recipient !== 'all' && message.recipient !== 'assistant');
 
       const update = { complete: false, eventOffset };
       if (typeof payload.conversation_id === 'string' && payload.conversation_id !== conversationId) {
@@ -318,13 +316,6 @@ function createAndroidConversationEventDecoder(options = {}) {
         if (snapshot !== entityReferencesSnapshot) {
           entityReferencesSnapshot = snapshot;
           update.entityReferences = message.$content_references;
-        }
-      }
-      if (Object.prototype.hasOwnProperty.call(message, 'dil_result')) {
-        const snapshot = JSON.stringify(message.dil_result);
-        if (snapshot !== dilSnapshot) {
-          dilSnapshot = snapshot;
-          update.dilResult = message.dil_result;
         }
       }
       return Object.freeze(update);
