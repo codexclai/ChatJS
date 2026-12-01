@@ -77,15 +77,6 @@ function getParent(root, segments, create) {
   return { parent: current, key: segments[segments.length - 1] };
 }
 
-function readAt(root, segments) {
-  let current = root;
-  for (const key of segments) {
-    if (current === null || current === undefined || (!Array.isArray(current) && !isObject(current))) return undefined;
-    current = current[key];
-  }
-  return current;
-}
-
 function writeAt(root, segments, operation, value) {
   if (segments.length === 0) {
     if (operation === 'Remove') return undefined;
@@ -192,6 +183,10 @@ function createAndroidConversationEventDecoder(options = {}) {
     throw new AndroidConversationEventError('conversationId must be a string.', 'CHATGPT_ANDROID_EVENT_INVALID_OPTIONS');
   }
   let resumeToken;
+  const maxTrackedMessages = options.maxTrackedMessages === undefined ? 128 : options.maxTrackedMessages;
+  if (!Number.isSafeInteger(maxTrackedMessages) || maxTrackedMessages < 1) {
+    throw new AndroidConversationEventError('maxTrackedMessages must be a positive safe integer.', 'CHATGPT_ANDROID_EVENT_INVALID_OPTIONS');
+  }
   const messageContent = new Map();
   const deltaContext = {};
 
@@ -289,7 +284,6 @@ function createAndroidConversationEventDecoder(options = {}) {
         ? message.content.parts.filter((part) => typeof part === 'string').join('')
         : typeof message.content === 'string' ? message.content : '';
       const contentType = isObject(message.content) ? message.content.content_type : undefined;
-      const metadata = isObject(message.metadata) ? message.metadata : {};
       const reasoning = role === 'tool' || contentType === 'thoughts' ||
         contentType === 'reasoning_recap' || (message.recipient !== undefined &&
         message.recipient !== 'all' && message.recipient !== 'assistant');
@@ -312,6 +306,10 @@ function createAndroidConversationEventDecoder(options = {}) {
         if (content.startsWith(previous)) {
           const delta = content.slice(previous.length);
           if (delta.length > 0) update.delta = delta;
+        }
+        if (messageContent.has(message.id)) messageContent.delete(message.id);
+        else if (messageContent.size >= maxTrackedMessages) {
+          messageContent.delete(messageContent.keys().next().value);
         }
         messageContent.set(message.id, content);
       }
@@ -383,22 +381,34 @@ async function* decodeAndroidConversationStream(source, options = {}) {
 }
 
 class AndroidConversationResponseProcessor {
-  constructor(listener) {
+  constructor(listener, options = {}) {
     if (!isObject(listener)) {
       throw new AndroidConversationEventError('A response processor listener object is required.', 'CHATGPT_ANDROID_EVENT_INVALID_LISTENER');
     }
+    if (!isObject(options)) {
+      throw new AndroidConversationEventError('Response processor options must be an object.', 'CHATGPT_ANDROID_EVENT_INVALID_OPTIONS');
+    }
+    this.maxContentBytes = options.maxContentBytes === undefined ? 8 * 1024 * 1024 : options.maxContentBytes;
+    if (!Number.isSafeInteger(this.maxContentBytes) || this.maxContentBytes < 1) {
+      throw new AndroidConversationEventError('maxContentBytes must be a positive safe integer.', 'CHATGPT_ANDROID_EVENT_INVALID_OPTIONS');
+    }
     this.listener = listener;
     this.content = '';
+    this.contentBytes = 0;
     this.dirty = false;
     this.finished = false;
     this.hasDILResult = false;
     this.renderTimer = null;
-    this.completionTimer = null;
   }
 
   append(text) {
     if (this.finished || typeof text !== 'string' || text.length === 0) return;
+    const nextBytes = Buffer.byteLength(text, 'utf8');
+    if (this.contentBytes + nextBytes > this.maxContentBytes) {
+      throw new AndroidConversationEventError('Prepared conversation content exceeded maxContentBytes.', 'CHATGPT_ANDROID_EVENT_BUFFER_LIMIT');
+    }
     this.content += text;
+    this.contentBytes += nextBytes;
     this.dirty = true;
     if (this.renderTimer === null && !this.hasDILResult) {
       this.renderTimer = setTimeout(() => {
@@ -471,10 +481,6 @@ class AndroidConversationResponseProcessor {
     if (this.renderTimer !== null) {
       clearTimeout(this.renderTimer);
       this.renderTimer = null;
-    }
-    if (this.completionTimer !== null) {
-      clearTimeout(this.completionTimer);
-      this.completionTimer = null;
     }
   }
 
