@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-26.04, windows-2025, macos-26-intel]
+        os: [ubuntu-26.04, windows-2025, macos-15-intel]
         node-version: ['22.x', '24.x', '26.x']
     steps:
       - name: Check out repository
