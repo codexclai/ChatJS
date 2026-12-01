@@ -68,6 +68,29 @@ test('close is idempotent and emits one close event', () => {
   assert.equal(client.getStatus().state, 'closed');
 });
 
+test('close releases all listeners even when a close listener throws', () => {
+  const client = new ChatJS.Client();
+  const failure = new Error('close observer failed');
+  let laterListenerCalled = false;
+
+  client.on('close', () => {
+    throw failure;
+  });
+  client.on('close', () => {
+    laterListenerCalled = true;
+  });
+  client.on('custom', () => {});
+
+  assert.throws(() => client.close(), (error) => error === failure);
+  assert.equal(client.closed, true);
+  assert.equal(laterListenerCalled, false);
+  assert.equal(client.listenerCount('close'), 0);
+  assert.equal(client.listenerCount('custom'), 0);
+
+  assert.doesNotThrow(() => client.close());
+  assert.equal(client.listenerCount('close'), 0);
+});
+
 test('assertOpen returns the client while open and rejects use after close', () => {
   const client = new ChatJS.Client();
 
