@@ -23,6 +23,17 @@
 - No authorized ChatGPT service E2E was performed or needed for this package-level audit.
 
 ## Cross-realm byte-source compatibility — 2026-12-01
+### Bounded transient decoding for oversized source chunks
+
+The same streaming pass also found that the parser decoded an entire yielded Uint8Array into one JavaScript string before enforcing line/event limits or yielding its first event. The source owns the original chunk, but the parser's full decoded copy could add a large transient allocation and delay incremental delivery for an oversized single chunk.
+
+The parser now decodes fixed 16 KiB views with `TextDecoder.decode(..., { stream: true })`, processing/yielding each window before decoding the next. This bounds the parser's transient decoded text per source chunk, retains UTF-8 state across internal window boundaries, and allows consumer backpressure to pause before the remainder is decoded. Added a regression with a single source chunk whose four-byte UTF-8 character crosses the 16 KiB window boundary.
+
+- Runtime commit: `3759205f64cfbf78988e27d633709f981576fe38`.
+- Regression commit: `5e33df0bbc228db16a99b2c75604d00d154b7f1e`, with newline framing correction `b111a547524f6e42995cbb3ab0c400a349dd983a`.
+- The windowing does not cap the original Uint8Array allocation supplied by the source; the source remains responsible for bounding its own chunk size. It avoids an additional full-chunk decoded string allocation inside ChatJS.
+- Latest current-main CI/CodeQL are still pending; do not claim the new tests passed until the final run is inspected.
+
 
 A Node.js VM reproduction exposed another generic SSE input defect: a genuine `Uint8Array` created in a different VM realm fails `value instanceof Uint8Array` in the host realm, even though `ArrayBuffer.isView(value)` is true and the typed-array internal tag is `Uint8Array`. The parser incorrectly rejected it with `CHATJS_SSE_INVALID_CHUNK`.
 
