@@ -263,6 +263,19 @@ test('stream adapter propagates cancellation from the generic SSE parser', async
   await assert.rejects(consume, { code: 'CHATJS_SSE_ABORTED' });
 });
 
+test('response processor batches appends on the source-observed 16 ms render cadence', async () => {
+  const calls = [];
+  const processor = new AndroidConversationResponseProcessor({
+    onPreparedContent: (content, streaming) => calls.push([content, streaming])
+  });
+  processor.append('a');
+  processor.append('b');
+  assert.equal(calls.length, 0);
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  assert.deepEqual(calls, [['ab', true]]);
+  processor.cancel();
+});
+
 test('response processor flushes final content before completion and ignores later updates', () => {
   const calls = [];
   const processor = new AndroidConversationResponseProcessor({
