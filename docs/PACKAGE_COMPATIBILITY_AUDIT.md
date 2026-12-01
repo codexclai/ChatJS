@@ -22,6 +22,18 @@
 - Source control in this session did not provide an online local checkout. Direct `npm run check`, `npm ci`, and local tarball extraction could not be run here. The new checks are wired into the CI workflow; the current main-head workflow result must be observed before treating them as passing.
 - No authorized ChatGPT service E2E was performed or needed for this package-level audit.
 
+## Cross-realm byte-source compatibility — 2026-12-01
+
+A Node.js VM reproduction exposed another generic SSE input defect: a genuine `Uint8Array` created in a different VM realm fails `value instanceof Uint8Array` in the host realm, even though `ArrayBuffer.isView(value)` is true and the typed-array internal tag is `Uint8Array`. The parser incorrectly rejected it with `CHATJS_SSE_INVALID_CHUNK`.
+
+The parser now uses the intrinsic typed-array tag getter together with `ArrayBuffer.isView` to recognize genuine `Uint8Array` views across realms, while still rejecting `Uint8ClampedArray`, `Int8Array` and `DataView`. A regression creates both cross-realm `Uint8Array` and `Uint8ClampedArray` values with Node's built-in `vm` module and verifies acceptance/rejection respectively.
+
+- Reproduction on Node v22.16.0 confirmed `instanceof Uint8Array === false`, `ArrayBuffer.isView === true`, and the native typed-array tag `Uint8Array`; the pre-fix parser rejected the chunk.
+- Runtime fix: `2e1f6b9f00534b7cf3581bab26ef150db65fc006`.
+- Regression: `c6530d9b42e6c4916d362e8ace7ee7cc7380f4ee`.
+- The fix uses Node built-ins only and does not widen acceptance to other byte-view types.
+- Latest main also contains Subagent 2's correction of the array-remove fixture expectation (`b3a04baa1775a5f3ac19d6227082f1dfd09fdbd8)); current-main CI and CodeQL are still pending.
+
 ## Concurrent source-module distribution correction — 2026-12-01
 ### Current-main verification boundary after packaging repair
 
