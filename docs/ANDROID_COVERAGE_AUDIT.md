@@ -153,3 +153,11 @@ The new `ANDROID_MANIFEST_FINDINGS.md` statically records the public APK manifes
 ## Audit addendum — Android voice/media host trace — 2026-11-29 — Subagent 1
 
 Subagent 1 traced composer dictation streaming and fallback, separate VoiceService modes, native audio cleanup, Read Aloud MediaSession/speech-synthesis contracts, camera/file-picker host interfaces, Voice Mode microphone foreground gating and the MediaProjection/LiveKit screen-share path. It also recovered authenticated generated-image gallery routes and response validators. These findings add source trace coverage, not ChatJS implementation: no voice/audio, camera, picker, screen-share, image-generation or gallery workflow exists in the Node.js runtime. Generic video attachment support remains unverified. Full method references and evidence limits: ANDROID_VOICE_MEDIA_HOST_FINDINGS.md.
+
+## Audit addendum — Android guest sessions and authenticated/temporary-chat boundary — 2026-12-01 — Subagent 1
+
+The new [ANDROID_GUEST_SESSION_PROTOCOL_TRACE.md](ANDROID_GUEST_SESSION_PROTOCOL_TRACE.md) records a source-backed local guest lifecycle and the remaining protocol blocker. The three-state `Lvr71` enum, `Lov31` metadata schema, initial RootViewModel fallback, SessionManager mutex/local DataStore transitions, logout/unsupported-guest handling and retired `sessions/guest-*` cleanup are high-confidence DEX findings. They do not identify the server-side guest create/refresh request or the origin of the opaque guest identity values.
+
+The anonymous URL constants are attributed to `LocationCookieInitializer` during `locationPermissionCookieSettings`; they are not guest composer route evidence. The authenticated `ChatGPTDirectResponseClient` builds Bearer/account headers and uses the authenticated backend conversation route with integrity gating; guest parity is unproven. No `/backend-anon` string appears in the 111 decompressed Valdi modules, a bounded negative result only. Temporary Chat has separate UI/conversation metadata and must not be conflated with the guest session enum.
+
+No guest runtime code was justified or added. Guest create/refresh, composer prepare/send, guest streaming, identity provenance and server expiration/retirement remain unknown.
