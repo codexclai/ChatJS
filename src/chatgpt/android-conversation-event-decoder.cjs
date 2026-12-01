@@ -23,10 +23,9 @@ function cloneJsonValue(value) {
   if (isObject(value)) {
     const result = {};
     for (const [key, item] of Object.entries(value)) {
-      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
-        throw new AndroidConversationEventError('Unsafe object key in conversation data.', 'CHATGPT_ANDROID_EVENT_UNSAFE_PATH');
-      }
-      result[key] = cloneJsonValue(item);
+      Object.defineProperty(result, key, {
+        value: cloneJsonValue(item), enumerable: true, writable: true, configurable: true
+      });
     }
     return result;
   }
