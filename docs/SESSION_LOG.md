@@ -2041,3 +2041,12 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 - Commits: `91bb042c1c7193595945f2ab714b8ba71a95147e` (runtime fix), `2f555240a7e9ac2705acddba9c1031a8571b2a2a` (test).
 - CI run `46686714936` and CodeQL run `46686714799` were queued for the runtime fix commit at last inspection. Final results must be checked before claiming the new regression passed.
 - No Android transport/product-specific decoder modules or tests were changed. No dependencies added. No local service/network request or telemetry added.
+
+
+## 2026-12-01 — Subagent 3: concurrent source-module archive correction
+
+- Reviewed Subagent 2's latest Android conversation event decoder and its tests without editing either implementation or tests.
+- Push CI on commit `bdcf6012e55ec583834adf4d18f26a98dc1955ba` reproduced an archive completeness failure after all 182 unit tests passed: `src/chatgpt/android-conversation-event-decoder.cjs` was found by the recursive source-module audit but absent from the explicit archive manifest.
+- Added the decoder to `scripts/build-module-archive.cjs` and the exact expected file list in `tests/archive.test.cjs`. Existing package consumer verification already checks all recursively discovered `.cjs`/`.mjs` files and all package export targets; no changes to Subagent 2's module or tests were necessary.
+- Commits: `68ee5233e4ec17608ea5f7dca6ab5b2e3c4182b1` and `4618cea83829888f53af95a0bdae2fd89033bc4d`.
+- CI and CodeQL for the final packaging fix and latest concurrent main head remain pending at the time of this log entry.
