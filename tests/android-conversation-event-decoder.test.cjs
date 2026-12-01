@@ -6,6 +6,8 @@ const {
   AndroidConversationEventError,
   createAndroidConversationEventDecoder,
   decodeAndroidConversationStream,
+  buildAndroidConversationResumeRequest,
+  isAndroidConversationCloseAfterText,
   decodeDeltaPath,
   applyAndroidConversationDelta,
   AndroidConversationResponseProcessor
@@ -234,6 +236,60 @@ test('delta decoder rejects unknown operations, invalid truncation and malformed
   assert.throws(() => applyAndroidConversationDelta({ x: 'text' }, {
     c: 'content', o: 'Patch', p: '/x', v: {}
   }), { code: 'CHATGPT_ANDROID_DELTA_INVALID_VALUE' });
+});
+
+test('resume request builder matches Android continuation body, path and header contract', () => {
+  assert.deepEqual(buildAndroidConversationResumeRequest({
+    baseUrl: 'https://chatgpt.com',
+    path: '/backend-api/f/conversation/',
+    body: { model: 'model-a', prompt: 'not replayed' },
+    headers: { Authorization: 'Bearer opaque', 'x-existing': 'kept' }
+  }, {
+    conversationId: 'conversation-1',
+    eventOffset: 17,
+    token: 'conduit-token'
+  }), {
+    baseUrl: 'https://chatgpt.com',
+    path: '/backend-api/f/conversation/resume',
+    body: {
+      conversation_id: 'conversation-1',
+      model: 'model-a',
+      offset: 17,
+      stream: false
+    },
+    headers: {
+      Authorization: 'Bearer opaque',
+      'x-existing': 'kept',
+      'x-conduit-token': 'conduit-token'
+    }
+  });
+});
+
+test('resume request builder omits a non-string model and rejects invalid continuation', () => {
+  const request = {
+    baseUrl: 'https://chatgpt.com',
+    path: '/conversation',
+    body: { model: null },
+    headers: {}
+  };
+  assert.deepEqual(buildAndroidConversationResumeRequest(request, {
+    conversationId: 'c',
+    eventOffset: 0,
+    token: 't'
+  }).body, { conversation_id: 'c', offset: 0, stream: false });
+  assert.throws(() => buildAndroidConversationResumeRequest(request, {
+    conversationId: 'c', eventOffset: -1, token: 't'
+  }), { code: 'CHATGPT_ANDROID_RESUME_INVALID_CONTINUATION' });
+});
+
+test('only the exact source transport-close message after received text is completion', () => {
+  assert.equal(isAndroidConversationCloseAfterText(
+    new Error('The SSE connection closed after text has already been received'), true
+  ), true);
+  assert.equal(isAndroidConversationCloseAfterText(
+    new Error('The SSE connection closed after text has already been received'), false
+  ), false);
+  assert.equal(isAndroidConversationCloseAfterText(new Error('other'), true), false);
 });
 
 test('stream adapter uses generic SSE framing and stops at the first terminal event', async () => {
