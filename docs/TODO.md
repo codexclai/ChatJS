@@ -1095,3 +1095,5 @@ Never create branches or worktrees. Keep all repository work on main.
 - [ ] Implement the direct worker lifecycle only after transport/session prerequisites: three-handoff ceiling, prior-stream close/cancel ordering, /resume request execution, and the source-specific close-after-text completion classification.
 - [ ] Match response processor Markdown block conversion and completion-delay semantics without importing Android UI-only dependencies; exact delay and parser contract still need source recovery.
 - [ ] Verify interruption/recovery and history synchronization with authorized live-session tests after the real transport, secure signer and account prerequisites exist.
+
+- [x] Add pure source-backed direct-stream resume request construction, exact close-after-text classification and the three-handoff limit helper; no transport close/reconnect/replay is performed.
