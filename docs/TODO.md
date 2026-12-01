@@ -1020,9 +1020,9 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Correct SSE field-byte accounting so recognized values are not counted twice.
 - [x] Make iterator cleanup requests non-blocking so a stalled `return()` cannot prevent parser cancellation from settling.
 - [x] Add regression cases for UTF-8 exact byte boundaries, non-cooperative read/return and cleanup throws.
-- [ ] Verify the latest main-head CI and CodeQL results; no local npm check or CI success is claimed until observed.
-- [ ] Resolve any NodeNext type-check or archive verification failures reported by CI.
-- [ ] Regenerate and verify project-state files after final CI evidence is available.
+- [x] Verify the baseline main-head CI and CodeQL on cef5ffd143cf96696f1ac78fcc8b851ba23fa990: npm run check, 181/181 tests, 21-file archive, installed CJS/ESM smoke tests and NodeNext TypeScript consumers passed (CI 46203323205; CodeQL 46203323155).
+- [x] Fix client close listener retention when a close observer throws; add a regression preserving normal EventEmitter exception propagation and idempotent close.
+- [ ] Verify CI and CodeQL on the new exception-safe close commits; update generated project-state verification metadata after results are available.
 
 
 ## Android voice, media and host capability method trace — 2026-11-29 (Subagent 1)
