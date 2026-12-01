@@ -295,8 +295,10 @@ function createAndroidConversationEventDecoder(options = {}) {
         message.recipient !== 'all' && message.recipient !== 'assistant');
 
       const update = { complete: false, eventOffset };
-      if (typeof payload.conversation_id === 'string' && payload.conversation_id !== conversationId) {
-        conversationId = payload.conversation_id;
+      const messageConversationId = typeof message.conversation_id === 'string'
+        ? message.conversation_id : payload.conversation_id;
+      if (typeof messageConversationId === 'string' && messageConversationId !== conversationId) {
+        conversationId = messageConversationId;
         update.conversationState = Object.freeze({
           conversationId,
           parentMessageId: message.id
@@ -347,12 +349,20 @@ class AndroidConversationResponseProcessor {
     this.dirty = false;
     this.finished = false;
     this.hasDILResult = false;
+    this.renderTimer = null;
+    this.completionTimer = null;
   }
 
   append(text) {
     if (this.finished || typeof text !== 'string' || text.length === 0) return;
     this.content += text;
     this.dirty = true;
+    if (this.renderTimer === null && !this.hasDILResult) {
+      this.renderTimer = setTimeout(() => {
+        this.renderTimer = null;
+        this.flush(true);
+      }, 16);
+    }
   }
 
   flush(streaming = true) {
@@ -377,6 +387,10 @@ class AndroidConversationResponseProcessor {
 
   dilResult(value) {
     if (this.finished) return;
+    if (this.renderTimer !== null) {
+      clearTimeout(this.renderTimer);
+      this.renderTimer = null;
+    }
     this.flush(true);
     this.hasDILResult = true;
     if (typeof this.listener.onDILResult === 'function') this.listener.onDILResult(value);
@@ -384,6 +398,10 @@ class AndroidConversationResponseProcessor {
 
   complete() {
     if (this.finished) return;
+    if (this.renderTimer !== null) {
+      clearTimeout(this.renderTimer);
+      this.renderTimer = null;
+    }
     this.flush(false);
     this.stop();
     if (typeof this.listener.onComplete === 'function') this.listener.onComplete();
@@ -391,6 +409,10 @@ class AndroidConversationResponseProcessor {
 
   fail(error, code) {
     if (this.finished) return;
+    if (this.renderTimer !== null) {
+      clearTimeout(this.renderTimer);
+      this.renderTimer = null;
+    }
     this.flush(false);
     this.stop();
     if (typeof this.listener.onError === 'function') this.listener.onError(error, code);
@@ -403,6 +425,14 @@ class AndroidConversationResponseProcessor {
   stop() {
     this.finished = true;
     this.dirty = false;
+    if (this.renderTimer !== null) {
+      clearTimeout(this.renderTimer);
+      this.renderTimer = null;
+    }
+    if (this.completionTimer !== null) {
+      clearTimeout(this.completionTimer);
+      this.completionTimer = null;
+    }
   }
 
   hasReceivedText() {
