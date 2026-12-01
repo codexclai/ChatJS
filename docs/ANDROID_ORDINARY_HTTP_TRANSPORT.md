@@ -49,3 +49,10 @@ The adapter remains intentionally unwired until its contract and test results ar
 ## Package verification integration
 
 The private source is included in the internal ChatJS distribution archive and syntax-check list because the repository's package-consumer verifier requires every CommonJS/ESM source module under src/ to be present in the archive. It remains private: there is no package export, public TypeScript declaration or runtime wiring. The archive inclusion is packaging completeness, not a public capability claim.
+
+
+## Final available verification — 2026-12-01
+
+The final documentation snapshot is main commit 33ae4531fbbc516c03875a49c852143ae78d1d7d (current main subsequently adds only the verification record commit 12bcca5ad593ce7d5b62067f3df2675a3f580ea1). CI run 46710480741 passed six Ubuntu 26.04 and Windows Server 2025 jobs across Node.js 22.x, 24.x and 26.x. Each completed job passed npm run check, 233 tests with zero failures/skips, archive/manifest checks, installed CommonJS/ESM consumers and NodeNext TypeScript fixtures. All three macOS 15 Intel jobs (Node 22.x, 24.x and 26.x) remained queued at last inspection. CodeQL run 46710480555 passed on commit 33ae4531fbbc516c03875a49c852143ae78d1d7d. The overall matrix is not claimed complete.
+
+The inspected Ubuntu Node 24 artifact ZIP SHA-256 is eae4edc88de8a3a60099da18472b997ba4899da2dbd428f6b1298cb8ccc2a86b. Its contained ChatJS.tar.gz SHA-256 is a805dc49f6c99aac65415cbb8098fc3e5b48d622a38744531b7119366d460a59; the decompressed TAR SHA-256 is ddb3b37d089383f024f0da173d01d3e35a9126fdac71c293e17bff419e406401. The TAR contains 24 entries (root plus 23 package files). The archived transport source is 8,366 bytes, SHA-256 3003368ad4f3e043a388722ce29379c7108dfca2bd7652a04c4a8f448ad5a8d1. Subagent 3 verified identical inner archive bytes across the six Ubuntu/Windows artifacts. No macOS artifact exists for this final snapshot yet.
