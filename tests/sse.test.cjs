@@ -83,6 +83,37 @@ test('decodes large chunks in bounded windows across a split UTF-8 sequence', as
   ]);
 });
 
+test('yields before decoding later windows from one oversized source chunk', async () => {
+  let decodedWindows = 0;
+  class TrackedView extends Uint8Array {
+    constructor(...args) {
+      super(...args);
+      decodedWindows += 1;
+    }
+  }
+  class ObservedChunk extends Uint8Array {
+    static get [Symbol.species]() {
+      return TrackedView;
+    }
+  }
+
+  const chunk = new ObservedChunk(Buffer.from(
+    'data: first\\n\\n' + 'x'.repeat(32 * 1024),
+    'utf8'
+  ));
+  const iterator = parseServerSentEvents(asyncChunks([chunk]));
+
+  try {
+    assert.deepEqual(await iterator.next(), {
+      done: false,
+      value: { type: 'message', data: 'first', lastEventId: '' }
+    });
+    assert.equal(decodedWindows, 1, 'only the first 16 KiB window is decoded before yielding');
+  } finally {
+    await iterator.return();
+  }
+});
+
 test('ignores comments and unknown fields and does not dispatch empty data-less blocks', async () => {
   const source = byteChunks(
     ': keep-alive\nunknown: ignored\nid: 7\n\n' +
