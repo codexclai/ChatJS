@@ -1,0 +1,433 @@
+'use strict';
+
+const { parseServerSentEvents } = require('../sse.cjs');
+
+const DELTA_OPERATIONS = new Set(['Add', 'Append', 'Patch', 'Remove', 'Replace', 'Truncate']);
+const MAX_DELTA_PATH_LENGTH = 2048;
+const MAX_DELTA_PATH_SEGMENTS = 64;
+
+class AndroidConversationEventError extends Error {
+  constructor(message, code = 'CHATGPT_ANDROID_EVENT_INVALID') {
+    super(message);
+    this.name = 'AndroidConversationEventError';
+    this.code = code;
+  }
+}
+
+function isObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function cloneJsonValue(value) {
+  if (Array.isArray(value)) return value.map(cloneJsonValue);
+  if (isObject(value)) {
+    const result = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+        throw new AndroidConversationEventError('Unsafe object key in conversation data.', 'CHATGPT_ANDROID_EVENT_UNSAFE_PATH');
+      }
+      result[key] = cloneJsonValue(item);
+    }
+    return result;
+  }
+  return value;
+}
+
+function decodeDeltaPath(path) {
+  if (typeof path !== 'string' || path.length > MAX_DELTA_PATH_LENGTH) {
+    throw new AndroidConversationEventError('Conversation delta path must be a string of at most 2048 characters.', 'CHATGPT_ANDROID_DELTA_INVALID_PATH');
+  }
+  if (path === '') return [];
+  if (!path.startsWith('/')) {
+    throw new AndroidConversationEventError('Conversation delta paths must be slash-delimited.', 'CHATGPT_ANDROID_DELTA_INVALID_PATH');
+  }
+  const segments = path.slice(1).split('/');
+  if (segments.length > MAX_DELTA_PATH_SEGMENTS) {
+    throw new AndroidConversationEventError('Conversation delta path exceeds 64 segments.', 'CHATGPT_ANDROID_DELTA_INVALID_PATH');
+  }
+  return segments.map((segment) => {
+    if (/~(?![01])/.test(segment)) {
+      throw new AndroidConversationEventError('Conversation delta path contains an invalid escape.', 'CHATGPT_ANDROID_DELTA_INVALID_PATH');
+    }
+    const decoded = segment.replace(/~1/g, '/').replace(/~0/g, '~');
+    if (decoded === '__proto__' || decoded === 'constructor' || decoded === 'prototype') {
+      throw new AndroidConversationEventError('Conversation delta path contains an unsafe segment.', 'CHATGPT_ANDROID_DELTA_UNSAFE_PATH');
+    }
+    return /^(0|[1-9][0-9]*)$/.test(decoded) ? Number(decoded) : decoded;
+  });
+}
+
+function getParent(root, segments, create) {
+  if (segments.length === 0) return { parent: null, key: null };
+  let current = root;
+  for (let index = 0; index < segments.length - 1; index += 1) {
+    const key = segments[index];
+    if (Array.isArray(current)) {
+      if (!Number.isSafeInteger(key) || key < 0 || key >= current.length) {
+        throw new AndroidConversationEventError('Conversation delta array path is out of range.', 'CHATGPT_ANDROID_DELTA_INVALID_PATH');
+      }
+    } else if (!isObject(current)) {
+      throw new AndroidConversationEventError('Conversation delta path traverses a non-container value.', 'CHATGPT_ANDROID_DELTA_INVALID_PATH');
+    }
+    if (current[key] === undefined && create) current[key] = typeof segments[index + 1] === 'number' ? [] : {};
+    if (current[key] === undefined) {
+      throw new AndroidConversationEventError('Conversation delta path does not exist.', 'CHATGPT_ANDROID_DELTA_INVALID_PATH');
+    }
+    current = current[key];
+  }
+  return { parent: current, key: segments[segments.length - 1] };
+}
+
+function readAt(root, segments) {
+  let current = root;
+  for (const key of segments) {
+    if (current === null || current === undefined || (!Array.isArray(current) && !isObject(current))) return undefined;
+    current = current[key];
+  }
+  return current;
+}
+
+function writeAt(root, segments, operation, value) {
+  if (segments.length === 0) {
+    if (operation === 'Remove') return undefined;
+    if (operation === 'Append') {
+      if (typeof root === 'string' && typeof value === 'string') return root + value;
+      if (Array.isArray(root) && Array.isArray(value)) return root.concat(value);
+      if (isObject(root) && isObject(value)) return Object.assign(root, cloneJsonValue(value));
+      throw new AndroidConversationEventError('Append requires matching string, array, or object values.', 'CHATGPT_ANDROID_DELTA_INVALID_VALUE');
+    }
+    if (operation === 'Truncate') {
+      if (!Number.isSafeInteger(value) || value < 0 || (typeof root !== 'string' && !Array.isArray(root))) {
+        throw new AndroidConversationEventError('Truncate requires a non-negative integer and a string or array target.', 'CHATGPT_ANDROID_DELTA_INVALID_VALUE');
+      }
+      return root.slice(0, value);
+    }
+    if (operation === 'Patch') return applyPatch(root, value);
+    return cloneJsonValue(value);
+  }
+
+  const { parent, key } = getParent(root, segments, operation === 'Add' || operation === 'Replace');
+  if (Array.isArray(parent)) {
+    if (!Number.isSafeInteger(key) || key < 0 || key > parent.length) {
+      throw new AndroidConversationEventError('Conversation delta array index is invalid.', 'CHATGPT_ANDROID_DELTA_INVALID_PATH');
+    }
+    if (operation === 'Add') parent.splice(key, 0, cloneJsonValue(value));
+    else if (operation === 'Remove') {
+      if (key >= parent.length) throw new AndroidConversationEventError('Conversation delta array index is out of range.', 'CHATGPT_ANDROID_DELTA_INVALID_PATH');
+      parent.splice(key, 1);
+    } else if (operation === 'Replace') {
+      if (key >= parent.length) throw new AndroidConversationEventError('Conversation delta array index is out of range.', 'CHATGPT_ANDROID_DELTA_INVALID_PATH');
+      parent[key] = cloneJsonValue(value);
+    } else if (operation === 'Append') {
+      parent[key] = writeAt(parent[key], [], 'Append', value);
+    } else if (operation === 'Truncate') {
+      parent[key] = writeAt(parent[key], [], 'Truncate', value);
+    } else if (operation === 'Patch') {
+      parent[key] = applyPatch(parent[key], value);
+    }
+    return root;
+  }
+
+  if (!isObject(parent)) {
+    throw new AndroidConversationEventError('Conversation delta target is not an object or array.', 'CHATGPT_ANDROID_DELTA_INVALID_PATH');
+  }
+  if (operation === 'Add' || operation === 'Replace') parent[key] = cloneJsonValue(value);
+  else if (operation === 'Remove') delete parent[key];
+  else if (operation === 'Append' || operation === 'Truncate') parent[key] = writeAt(parent[key], [], operation, value);
+  else if (operation === 'Patch') parent[key] = applyPatch(parent[key], value);
+  return root;
+}
+
+function applyPatch(target, operations) {
+  if (!Array.isArray(operations)) {
+    throw new AndroidConversationEventError('Patch requires an array of nested delta operations.', 'CHATGPT_ANDROID_DELTA_INVALID_VALUE');
+  }
+  let result = cloneJsonValue(target);
+  const context = { channel: undefined, operation: undefined, path: undefined };
+  for (const operation of operations) {
+    const applied = applyAndroidConversationDelta(result, operation, context);
+    result = applied.value;
+  }
+  return result;
+}
+
+function applyAndroidConversationDelta(target, delta, context = {}) {
+  if (!isObject(delta)) {
+    throw new AndroidConversationEventError('Conversation delta must be an object.', 'CHATGPT_ANDROID_DELTA_INVALID_VALUE');
+  }
+  const nextContext = {
+    channel: delta.c === undefined ? context.channel : delta.c,
+    operation: delta.o === undefined ? context.operation : delta.o,
+    path: delta.p === undefined ? context.path : delta.p
+  };
+  if (nextContext.channel !== undefined && typeof nextContext.channel !== 'string') {
+    throw new AndroidConversationEventError('Conversation delta channel must be a string.', 'CHATGPT_ANDROID_DELTA_INVALID_VALUE');
+  }
+  if (!DELTA_OPERATIONS.has(nextContext.operation)) {
+    throw new AndroidConversationEventError('Unknown conversation delta operation.', 'CHATGPT_ANDROID_DELTA_UNKNOWN_OPERATION');
+  }
+  const segments = decodeDeltaPath(nextContext.path);
+  if (delta.v === undefined && nextContext.operation !== 'Remove') {
+    throw new AndroidConversationEventError('Conversation delta value is required for this operation.', 'CHATGPT_ANDROID_DELTA_INVALID_VALUE');
+  }
+  const value = delta.v === undefined ? undefined : cloneJsonValue(delta.v);
+  const result = writeAt(target, segments, nextContext.operation, value);
+  return Object.freeze({
+    channel: nextContext.channel,
+    operation: nextContext.operation,
+    path: nextContext.path,
+    value: result
+  });
+}
+
+function createAndroidConversationEventDecoder(options = {}) {
+  if (!isObject(options)) {
+    throw new AndroidConversationEventError('Conversation decoder options must be an object.', 'CHATGPT_ANDROID_EVENT_INVALID_OPTIONS');
+  }
+  let eventOffset = options.eventOffset === undefined ? 0 : options.eventOffset;
+  if (!Number.isSafeInteger(eventOffset) || eventOffset < 0) {
+    throw new AndroidConversationEventError('eventOffset must be a non-negative safe integer.', 'CHATGPT_ANDROID_EVENT_INVALID_OPTIONS');
+  }
+  let conversationId = options.conversationId;
+  if (conversationId !== undefined && typeof conversationId !== 'string') {
+    throw new AndroidConversationEventError('conversationId must be a string.', 'CHATGPT_ANDROID_EVENT_INVALID_OPTIONS');
+  }
+  let resumeToken;
+  const messageContent = new Map();
+  const deltaContext = {};
+  const channelState = new Map();
+  let dilSnapshot;
+  let entityReferencesSnapshot;
+
+  function decode(event) {
+    if (!isObject(event) || typeof event.data !== 'string') {
+      throw new AndroidConversationEventError('A framed Server-Sent Event is required.', 'CHATGPT_ANDROID_EVENT_INVALID_INPUT');
+    }
+    if (event.data === '[DONE]') {
+      return Object.freeze({ complete: true, terminal: 'done', eventOffset });
+    }
+
+    eventOffset += 1;
+    let payload;
+    try {
+      payload = JSON.parse(event.data);
+    } catch {
+      return Object.freeze({ complete: false, ignored: true, eventOffset });
+    }
+    if (!isObject(payload)) {
+      return Object.freeze({ complete: false, ignored: true, eventOffset });
+    }
+
+    if (payload.type === 'message_stream_complete') {
+      return Object.freeze({ complete: true, terminal: 'message_stream_complete', eventOffset });
+    }
+
+    if (payload.type === 'resume_conversation_token') {
+      if (typeof payload.token === 'string' && payload.token.length > 0 &&
+          typeof payload.conversation_id === 'string') {
+        resumeToken = payload.token;
+        conversationId = payload.conversation_id;
+        return Object.freeze({
+          complete: false,
+          eventOffset,
+          resume: Object.freeze({ conversationId, token: resumeToken })
+        });
+      }
+      return Object.freeze({ complete: false, ignored: true, eventOffset });
+    }
+
+    if (payload.type === 'stream_handoff') {
+      if (!Array.isArray(payload.options) || !payload.options.some(isObject)) {
+        return Object.freeze({ complete: false, ignored: true, eventOffset });
+      }
+      if (typeof resumeToken !== 'string' || typeof conversationId !== 'string') {
+        throw new AndroidConversationEventError('Stream handoff requires a previously received resume token and conversation ID.', 'CHATGPT_ANDROID_EVENT_MISSING_RESUME_STATE');
+      }
+      if (typeof payload.conversation_id === 'string' && payload.conversation_id !== conversationId) {
+        throw new AndroidConversationEventError('Stream handoff targets a different conversation.', 'CHATGPT_ANDROID_EVENT_CONVERSATION_MISMATCH');
+      }
+      return Object.freeze({
+        complete: false,
+        eventOffset,
+        continuation: Object.freeze({ conversationId, eventOffset, token: resumeToken })
+      });
+    }
+
+    if (payload.type === 'delta') {
+      const channel = payload.c === undefined ? deltaContext.channel : payload.c;
+      const context = { ...deltaContext, channel };
+      const current = channelState.has(channel) ? channelState.get(channel) : {};
+      const result = applyAndroidConversationDelta(current, payload, context);
+      Object.assign(deltaContext, {
+        channel: result.channel,
+        operation: result.operation,
+        path: result.path
+      });
+      channelState.set(result.channel, result.value);
+      return Object.freeze({
+        complete: false,
+        eventOffset,
+        delta: Object.freeze({
+          channel: result.channel,
+          operation: result.operation,
+          path: result.path,
+          value: result.value
+        })
+      });
+    }
+
+    if (isObject(payload.message)) {
+      const message = payload.message;
+      const role = isObject(message.author) ? message.author.role : undefined;
+      if ((role !== 'assistant' && role !== 'tool') ||
+          typeof message.id !== 'string' || message.id.length === 0) {
+        return Object.freeze({ complete: false, ignored: true, eventOffset });
+      }
+      const content = isObject(message.content) && Array.isArray(message.content.parts)
+        ? message.content.parts.filter((part) => typeof part === 'string').join('')
+        : typeof message.content === 'string' ? message.content : '';
+      const contentType = isObject(message.content) ? message.content.content_type : undefined;
+      const metadata = isObject(message.metadata) ? message.metadata : {};
+      const reasoning = role === 'tool' || contentType === 'thoughts' ||
+        contentType === 'reasoning_recap' || (message.recipient !== undefined &&
+        message.recipient !== 'all' && message.recipient !== 'assistant') ||
+        metadata.thinking_preamble === true;
+
+      const update = { complete: false, eventOffset };
+      if (typeof payload.conversation_id === 'string' && payload.conversation_id !== conversationId) {
+        conversationId = payload.conversation_id;
+        update.conversationState = Object.freeze({
+          conversationId,
+          parentMessageId: message.id
+        });
+      }
+
+      if (reasoning) {
+        update.reasoning = Object.freeze({ messageId: message.id, role, content, message });
+      } else if (content.length > 0) {
+        const previous = messageContent.get(message.id) || '';
+        if (content.startsWith(previous)) {
+          const delta = content.slice(previous.length);
+          if (delta.length > 0) update.delta = delta;
+        }
+        messageContent.set(message.id, content);
+      }
+
+      if (Object.prototype.hasOwnProperty.call(message, '$content_references')) {
+        const snapshot = JSON.stringify(message.$content_references);
+        if (snapshot !== entityReferencesSnapshot) {
+          entityReferencesSnapshot = snapshot;
+          update.entityReferences = message.$content_references;
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(message, 'dil_result')) {
+        const snapshot = JSON.stringify(message.dil_result);
+        if (snapshot !== dilSnapshot) {
+          dilSnapshot = snapshot;
+          update.dilResult = message.dil_result;
+        }
+      }
+      return Object.freeze(update);
+    }
+
+    return Object.freeze({ complete: false, ignored: true, eventOffset });
+  }
+
+  return Object.freeze({
+    decode,
+    get eventOffset() { return eventOffset; },
+    get conversationId() { return conversationId; },
+    get resumeToken() { return resumeToken; }
+  });
+}
+
+async function* decodeAndroidConversationStream(source, options = {}) {
+  const decoder = createAndroidConversationEventDecoder(options);
+  for await (const event of parseServerSentEvents(source, options)) {
+    const update = decoder.decode(event);
+    yield update;
+    if (update.complete) return;
+  }
+}
+
+class AndroidConversationResponseProcessor {
+  constructor(listener) {
+    if (!isObject(listener)) {
+      throw new AndroidConversationEventError('A response processor listener object is required.', 'CHATGPT_ANDROID_EVENT_INVALID_LISTENER');
+    }
+    this.listener = listener;
+    this.content = '';
+    this.dirty = false;
+    this.finished = false;
+    this.hasDILResult = false;
+  }
+
+  append(text) {
+    if (this.finished || typeof text !== 'string' || text.length === 0) return;
+    this.content += text;
+    this.dirty = true;
+  }
+
+  flush(streaming = true) {
+    if (this.finished || !this.dirty || this.hasDILResult) return;
+    this.dirty = false;
+    if (typeof this.listener.onPreparedContent === 'function') {
+      this.listener.onPreparedContent(this.content, streaming);
+    }
+  }
+
+  conversationState(value) {
+    if (!this.finished && typeof this.listener.onConversationState === 'function') this.listener.onConversationState(value);
+  }
+
+  entityReferences(value) {
+    if (!this.finished && typeof this.listener.onEntityReferences === 'function') this.listener.onEntityReferences(value);
+  }
+
+  reasoning(value) {
+    if (!this.finished && typeof this.listener.onReasoning === 'function') this.listener.onReasoning(value);
+  }
+
+  dilResult(value) {
+    if (this.finished) return;
+    this.flush(true);
+    this.hasDILResult = true;
+    if (typeof this.listener.onDILResult === 'function') this.listener.onDILResult(value);
+  }
+
+  complete() {
+    if (this.finished) return;
+    this.flush(false);
+    this.stop();
+    if (typeof this.listener.onComplete === 'function') this.listener.onComplete();
+  }
+
+  fail(error, code) {
+    if (this.finished) return;
+    this.flush(false);
+    this.stop();
+    if (typeof this.listener.onError === 'function') this.listener.onError(error, code);
+  }
+
+  cancel() {
+    this.stop();
+  }
+
+  stop() {
+    this.finished = true;
+    this.dirty = false;
+  }
+
+  hasReceivedText() {
+    return this.content.length > 0;
+  }
+}
+
+module.exports = Object.freeze({
+  AndroidConversationEventError,
+  createAndroidConversationEventDecoder,
+  decodeAndroidConversationStream,
+  decodeDeltaPath,
+  applyAndroidConversationDelta,
+  AndroidConversationResponseProcessor
+});
