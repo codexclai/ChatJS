@@ -633,3 +633,10 @@ Current main `01606873ea071b1cad3b7202bc0b6c252a53b208` CI `46201103464` and Cod
 The app-level Android Valdi HTTP paths are source-traced to java.net.HttpURLConnection. Ordinary NativeHTTPClient manager requests, the Java NativeStreamingHTTPClient module, and the separate HTTPRequestManager streaming handle are distinct paths; OAuth Ktor remains separate. Runtime injection, DTOs, timeout/redirect settings, response buffering/chunking, byte-credit demand and upload credit are recorded in docs/ANDROID_NATIVE_HTTP_MANAGER_TRACE.md. Remaining blockers: stripped C++ factory internals, HTTPRequestManager streaming upload writer/re-credit and onUploadStopped, callback/cancellation races, ordinary response InputStream closure, and Android OS URLConnection internals.
 
 Verified code-bearing snapshot 00a737e5410feba8039e932a45e68dd589d9494a: CI 46203130281 and CodeQL 46203130260 passed; 181/181 tests, 21-file archive and package consumer checks passed. Artifact ZIP SHA-256 b914d007f407b9b98eff1ce9f4074131c527db51cd1cae88d7eaea8532eccbd5; TAR SHA-256 2449fccb1642a394955292959ee351ad6b13bd3d61e0f84c186bd40936fa87e5.
+
+
+### Subagent 3 package reliability update — 2026-12-01
+
+The exact pre-fix main snapshot `cef5ffd143cf96696f1ac78fcc8b851ba23fa990` passed CI 46203323205 and CodeQL 46203323155: 181/181 tests, 21-file archive, installed CommonJS/ESM smoke tests and NodeNext TypeScript consumer compilation on Node 26.13.1 / TypeScript 5.9.3.
+
+A new confirmed client lifecycle defect was fixed: `ChatJSClient.close()` previously failed to remove listeners if a close listener threw. Listener removal now runs in `finally`, preserving EventEmitter exception propagation. A regression covers exception identity, later-listener ordering, listener removal, closed state and repeated close. Commits: 91bb042c1c7193595945f2ab714b8ba71a95147e and 2f555240a7e9ac2705acddba9c1031a8571b2a2a. CI 46686714936 and CodeQL 46686714799 must be checked before claiming the fix has passed.
