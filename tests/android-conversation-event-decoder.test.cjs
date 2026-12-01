@@ -8,6 +8,7 @@ const {
   decodeAndroidConversationStream,
   buildAndroidConversationResumeRequest,
   isAndroidConversationCloseAfterText,
+  nextAndroidConversationHandoffCount,
   decodeDeltaPath,
   applyAndroidConversationDelta,
   AndroidConversationResponseProcessor
@@ -280,6 +281,13 @@ test('resume request builder omits a non-string model and rejects invalid contin
   assert.throws(() => buildAndroidConversationResumeRequest(request, {
     conversationId: 'c', eventOffset: -1, token: 't'
   }), { code: 'CHATGPT_ANDROID_RESUME_INVALID_CONTINUATION' });
+});
+
+test('direct stream handoff count is capped at three', () => {
+  assert.equal(nextAndroidConversationHandoffCount(0), 1);
+  assert.equal(nextAndroidConversationHandoffCount(2), 3);
+  assert.throws(() => nextAndroidConversationHandoffCount(3), { code: 'CHATGPT_ANDROID_RESUME_HANDOFF_LIMIT' });
+  assert.throws(() => nextAndroidConversationHandoffCount(-1), { code: 'CHATGPT_ANDROID_RESUME_INVALID_COUNT' });
 });
 
 test('only the exact source transport-close message after received text is completion', () => {
