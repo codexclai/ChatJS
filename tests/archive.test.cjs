@@ -20,6 +20,7 @@ const expectedFiles = [
   'ChatJS/src/sse.cjs',
   'ChatJS/src/chatgpt/file-upload-policy.cjs',
   'ChatJS/src/chatgpt/android-conversation-api-schema.cjs',
+  'ChatJS/src/chatgpt/android-conversation-event-decoder.cjs',
   'ChatJS/src/chatgpt/android-auth-validation.cjs',
   'ChatJS/src/chatgpt/android-authentication-api-schema.cjs',
   'ChatJS/src/chatgpt/android-auth-credential-record.cjs',
