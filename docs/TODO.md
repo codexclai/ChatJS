@@ -1098,3 +1098,6 @@ Never create branches or worktrees. Keep all repository work on main.
 - [ ] Verify interruption/recovery and history synchronization with authorized live-session tests after the real transport, secure signer and account prerequisites exist.
 
 - [x] Add pure source-backed direct-stream resume request construction, exact close-after-text classification and the three-handoff limit helper; no transport close/reconnect/replay is performed.
+
+- [x] Connect Android decoded updates to the private response processor and consume the generic SSE stream with terminal completion, final flush, failure reporting, silent abort cancellation and exact close-after-text classification; normal nonterminal EOF remains incomplete.
+- [x] Add deterministic tests for consumer completion, flush-before-error, close-after-text completion and cancellation ordering.
