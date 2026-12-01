@@ -1309,3 +1309,5 @@ Subagent 3 additionally fixed a generic SSE portability defect: cross-realm `Uin
 
 
 Subagent 2 follow-up: the private event module now includes pure helpers for the exact source-decoded `/resume` request descriptor, the three-handoff limit and the exact close-after-text classification. These are local deterministic transformations only; no HTTP connection, cancellation, reconnect or replay is implemented. Corresponding tests and the final protocol-finding addendum are in `ANDROID_CLIENT_PROTOCOL_FINDINGS.md`.
+
+The generic SSE parser now also decodes source chunks in bounded 16 KiB windows rather than allocating a full decoded string before applying limits or yielding events. This keeps transient decoded text bounded by the window, preserves split UTF-8 characters and allows backpressure between windows; the source still owns and must bound the original chunk allocation. A regression places a multibyte character across the internal window boundary. Commits: `3759205f`, `5e33df0b`, `b111a547`. Check current-main CI/CodeQL.
