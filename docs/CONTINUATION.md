@@ -1280,3 +1280,5 @@ Check push CI `46686714936` and CodeQL `46686714799` for the new commits before 
 
 
 Subagent 3 also repaired a packaging regression introduced by Subagent 2's Android conversation event decoder. The source module was added to lint but omitted from the explicit archive manifest and archive fixture; the package consumer verifier caught this after 182 tests passed. Added it to the manifest and exact archive expectation without modifying Subagent 2's implementation/tests. Commits: `68ee5233` and `4618cea8`. Verify latest-main CI and CodeQL before closing.
+
+The archive manifest regression itself passed in CI after adding the decoder, but full CI then stopped in Subagent 2's new test at `tests/android-conversation-event-decoder.test.cjs:185`: it removes `/list/0` from `[1,2,3]` and expects `[3]`, whereas the implementation's splice semantics produce `[2,3]`. Subagent 3 has not edited the decoder or its tests; Subagent 2 owns that correction. The package consumer verifier is downstream of `npm test` and has not run on this failing commit.
