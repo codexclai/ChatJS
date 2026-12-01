@@ -128,7 +128,7 @@ Returns the client when it is open. Throws `ChatJS.Error` with code `CHATJS_CLIE
 
 ### `client.close()`
 
-Closes the client, emits one close event, and removes event listeners. Repeated calls are safe.
+Closes the client, emits one close event, and removes event listeners even if a close listener throws. A listener exception is propagated with normal Node.js EventEmitter semantics; cleanup still runs. Repeated calls are safe.
 
 ### Events and errors
 
