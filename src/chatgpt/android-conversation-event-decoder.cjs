@@ -343,7 +343,7 @@ function buildAndroidConversationResumeRequest(request, continuation) {
   }
   return Object.freeze({
     baseUrl: request.baseUrl,
-    path: request.path.replace(/\\/+$/, '') + '/resume',
+    path: request.path.replace(/\/+$/, '') + '/resume',
     body: Object.freeze({
       conversation_id: continuation.conversationId,
       ...(typeof request.body.model === 'string' ? { model: request.body.model } : {}),
