@@ -1304,3 +1304,5 @@ Critical boundaries:
 - Temporary Chat is separate conversation-mode UI/metadata, not `Lvr71.AnonymousSession`.
 
 The exact guest create/refresh request, identity source, composer prepare/send, guest stream protocol and server expiration/retirement remain unresolved. No guest runtime code was added because the source-backed wire contract is incomplete. Continue from the injected guest service/provider and actual guest composer caller; do not repeat the local SessionManager or route-attribution investigation unless new source evidence changes it.
+
+Subagent 3 additionally fixed a generic SSE portability defect: cross-realm `Uint8Array` chunks were rejected by `instanceof Uint8Array`. The parser now verifies the actual typed-array internal tag across realms and still rejects clamped/signed byte arrays and DataView. A Node `vm` regression covers both sides. Commits `2e1f6b9f` and `c6530d9b`. Subagent 2 corrected its unrelated array-remove test expectation in `b3a04baa`; confirm full current-main CI/CodeQL before closing.
