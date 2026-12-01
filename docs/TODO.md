@@ -1023,6 +1023,8 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Verify the baseline main-head CI and CodeQL on cef5ffd143cf96696f1ac78fcc8b851ba23fa990: npm run check, 181/181 tests, 21-file archive, installed CJS/ESM smoke tests and NodeNext TypeScript consumers passed (CI 46203323205; CodeQL 46203323155).
 - [x] Fix client close listener retention when a close observer throws; add a regression preserving normal EventEmitter exception propagation and idempotent close.
 - [x] Include Subagent 2's new Android conversation event decoder in the explicit package archive manifest and exact archive fixture; the consumer verifier had caught the omission.
+- [x] Accept genuine cross-realm Uint8Array SSE chunks while continuing to reject other typed-array/DataView inputs; add a Node vm regression.
+- [x] Subagent 2 corrected the Remove array test expectation after the package run exposed its mismatch; current-main full CI/CodeQL still needs final verification.
 - [ ] Verify CI and CodeQL on the new exception-safe close commits; update generated project-state verification metadata after results are available.
 
 
