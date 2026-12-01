@@ -32,7 +32,7 @@ The parser now decodes fixed 16 KiB views with `TextDecoder.decode(..., { stream
 - Runtime commit: `3759205f64cfbf78988e27d633709f981576fe38`.
 - Regression commit: `5e33df0bbc228db16a99b2c75604d00d154b7f1e`, with newline framing correction `b111a547524f6e42995cbb3ab0c400a349dd983a`.
 - The windowing does not cap the original Uint8Array allocation supplied by the source; the source remains responsible for bounding its own chunk size. It avoids an additional full-chunk decoded string allocation inside ChatJS.
-- Latest current-main CI/CodeQL are still pending; do not claim the new tests passed until the final run is inspected.
+- Initial verification was pending at this point; final shared-main CI and CodeQL results are recorded under Verification status below.
 
 
 A Node.js VM reproduction exposed another generic SSE input defect: a genuine `Uint8Array` created in a different VM realm fails `value instanceof Uint8Array` in the host realm, even though `ArrayBuffer.isView(value)` is true and the typed-array internal tag is `Uint8Array`. The parser incorrectly rejected it with `CHATJS_SSE_INVALID_CHUNK`.
@@ -43,12 +43,12 @@ The parser now uses the intrinsic typed-array tag getter together with `ArrayBuf
 - Runtime fix: `2e1f6b9f00534b7cf3581bab26ef150db65fc006`.
 - Regression: `c6530d9b42e6c4916d362e8ace7ee7cc7380f4ee`.
 - The fix uses Node built-ins only and does not widen acceptance to other byte-view types.
-- Latest main also contains Subagent 2's correction of the array-remove fixture expectation (`b3a04baa1775a5f3ac19d6227082f1dfd09fdbd8)); current-main CI and CodeQL are still pending.
+- Subagent 2 corrected the array-remove fixture expectation in `b3a04baa1775a5f3ac19d6227082f1dfd09fdbd8`; the final 217/217 CI run on `49bb4104` includes that correction.
 
 ## Concurrent source-module distribution correction — 2026-12-01
 ### Current-main verification boundary after packaging repair
 
-The archive-specific regression passed on CI run `46687214833`: `tests/archive.test.cjs` reported success with the newly included decoder. The overall `npm test` step then failed in Subagent 2's Android event-decoder test, before `npm run test:package` could execute. The failing case is `tests/android-conversation-event-decoder.test.cjs:185`, "delta Add, Append, Patch, Remove, Replace and Truncate follow source operations". It applies `Remove` at `/list/0` to `[1,2,3]` and expects `[3]`; the implementation's standard array splice semantics produce `[2,3]`. All 182 tests from the preceding run (before the decoder tests were added) passed, and the new package archive test itself passes. This appears to be a fixture expectation mismatch in Subagent 2's owned test, not a package or lifecycle regression. Subagent 3 did not edit the decoder or its tests; Subagent 2 should correct/review the expected array. The package-consumer verifier and full latest-main CI remain unverified until the unit suite proceeds through `npm run test:package`.
+Historical intermediate failure, resolved before final verification: archive CI run `46687214833` correctly caught the missing decoder manifest entry; after the package fix, a Subagent 2-owned test expected `[3]` after removing `/list/0` from `[1,2,3]`, while normal splice semantics produced `[2,3]`. Subagent 2 corrected that expectation and the subsequent stream-consumer tests. The final shared-main CI run `46689552969` passed all 217 tests and downstream package consumer verification. Subagent 3 did not edit the decoder or its tests.
 
 
 While reviewing Subagent 2's newly committed Android conversation event decoder, the existing package-consumer verifier correctly failed because `src/chatgpt/android-conversation-event-decoder.cjs` was present in `src/` but absent from the explicit archive manifest. The new module was already included in `npm run lint`; the defect was specifically distribution completeness.
@@ -58,7 +58,7 @@ Fixed the packaging manifest and exact archive fixture to include the decoder. T
 - Archive manifest commit: `68ee5233e4ec17608ea5f7dca6ab5b2e3c4182b1`.
 - Exact archive fixture commit: `4618cea83829888f53af95a0bdae2fd89033bc4d`.
 - The failure was reproduced by push CI run `46686930493` on Subagent 2's source addition; all 182 unit tests (including the new close regression) passed before package verification failed with `Source module missing from archive: src/chatgpt/android-conversation-event-decoder.cjs`.
-- The fix's new CI and CodeQL results are pending; do not claim archive completeness until the latest-main checks pass.
+- Final archive completeness is verified by CI `46689552969` and CodeQL `46689552862`; the 22-file artifact includes all 15 source modules and all package export targets.
 
 ## Additional lifecycle reliability finding — 2026-12-01
 
