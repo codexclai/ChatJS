@@ -380,7 +380,7 @@ function nextAndroidConversationHandoffCount(currentCount) {
 function isAndroidConversationCloseAfterText(error, hasReceivedText) {
   if (hasReceivedText !== true || error === null || error === undefined) return false;
   const expected = 'The SSE connection closed after text has already been received';
-  return error.message === expected || (error.cause && error.cause.message === expected);
+  return error.message === expected || Boolean(error.cause && error.cause.message === expected);
 }
 
 async function* decodeAndroidConversationStream(source, options = {}) {
