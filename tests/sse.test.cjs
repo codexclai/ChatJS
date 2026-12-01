@@ -299,6 +299,55 @@ test('accepts Node.js Readable and WHATWG ReadableStream byte sources', async ()
   ]);
 });
 
+test('removes the abort listener after normal completion and cancellation', async () => {
+  async function observeSignalCleanup(run) {
+    const controller = new AbortController();
+    const added = [];
+    const removed = [];
+    const originalAdd = controller.signal.addEventListener;
+    const originalRemove = controller.signal.removeEventListener;
+
+    controller.signal.addEventListener = function (type, listener, options) {
+      if (type === 'abort') added.push(listener);
+      return originalAdd.call(this, type, listener, options);
+    };
+    controller.signal.removeEventListener = function (type, listener, options) {
+      if (type === 'abort') removed.push(listener);
+      return originalRemove.call(this, type, listener, options);
+    };
+
+    await run(controller);
+    assert.equal(added.length, 1, 'one abort listener is registered');
+    assert.deepEqual(removed, added, 'the registered abort listener is removed');
+  }
+
+  await observeSignalCleanup(async (controller) => {
+    assert.deepEqual(await collect(asyncChunks([]), { signal: controller.signal }), []);
+  });
+
+  await observeSignalCleanup(async (controller) => {
+    const source = {
+      [Symbol.asyncIterator]() {
+        return {
+          next() {
+            return new Promise(() => {});
+          },
+          return() {
+            return { done: true };
+          }
+        };
+      }
+    };
+    const pending = collect(source, { signal: controller.signal });
+    await new Promise((resolve) => setImmediate(resolve));
+    controller.abort();
+    await assert.rejects(
+      pending,
+      (error) => error instanceof ServerSentEventError && error.code === 'CHATJS_SSE_ABORTED'
+    );
+  });
+});
+
 test('does not acquire a source iterator when the signal is already aborted', async () => {
   const controller = new AbortController();
   let iteratorCreated = false;
