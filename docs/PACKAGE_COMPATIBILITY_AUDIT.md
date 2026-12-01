@@ -102,7 +102,7 @@ The new NodeNext consumers check CJS `import = require`, ESM named/default impor
 
 ## Verification status
 
-<badge color="success">Verified</badge> The latest code-bearing commit in this audit, `49bb410407fc7d836edb9c4e462a063a1ae9d8f2`, passed CI run `46689552969` and CodeQL run `46689552862`. Subsequent `main` commits through `847687e5de726d6200a0cbca8955c337703aafe5` updated documentation/project-state records only; no runtime or test changes followed the verified code commit.
+**Verified.** The latest code-bearing commit in this audit, `49bb410407fc7d836edb9c4e462a063a1ae9d8f2`, passed CI run `46689552969` and CodeQL run `46689552862`. Subsequent `main` commits through `847687e5de726d6200a0cbca8955c337703aafe5` updated documentation/project-state records only; no runtime or test changes followed the verified code commit.
 
 CI evidence on Node.js `v26.13.1`:
 
