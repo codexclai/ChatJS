@@ -357,6 +357,17 @@ function buildAndroidConversationResumeRequest(request, continuation) {
   });
 }
 
+function nextAndroidConversationHandoffCount(currentCount) {
+  if (!Number.isSafeInteger(currentCount) || currentCount < 0) {
+    throw new AndroidConversationEventError('Handoff count must be a non-negative safe integer.', 'CHATGPT_ANDROID_RESUME_INVALID_COUNT');
+  }
+  const nextCount = currentCount + 1;
+  if (nextCount > 3) {
+    throw new AndroidConversationEventError('Android direct stream exceeded its three-handoff limit.', 'CHATGPT_ANDROID_RESUME_HANDOFF_LIMIT');
+  }
+  return nextCount;
+}
+
 function isAndroidConversationCloseAfterText(error, hasReceivedText) {
   return hasReceivedText === true && error !== null && error !== undefined &&
     error.message === 'The SSE connection closed after text has already been received';
@@ -478,6 +489,7 @@ module.exports = Object.freeze({
   decodeAndroidConversationStream,
   buildAndroidConversationResumeRequest,
   isAndroidConversationCloseAfterText,
+  nextAndroidConversationHandoffCount,
   decodeDeltaPath,
   applyAndroidConversationDelta,
   AndroidConversationResponseProcessor
