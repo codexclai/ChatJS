@@ -194,7 +194,6 @@ function createAndroidConversationEventDecoder(options = {}) {
   let resumeToken;
   const messageContent = new Map();
   const deltaContext = {};
-  const channelState = new Map();
   let entityReferencesSnapshot;
 
   function decode(event) {
@@ -252,24 +251,30 @@ function createAndroidConversationEventDecoder(options = {}) {
     }
 
     if (payload.type === 'delta') {
-      const channel = payload.c === undefined ? deltaContext.channel : payload.c;
-      const context = { ...deltaContext, channel };
-      const current = channelState.has(channel) ? channelState.get(channel) : {};
-      const result = applyAndroidConversationDelta(current, payload, context);
-      Object.assign(deltaContext, {
-        channel: result.channel,
-        operation: result.operation,
-        path: result.path
-      });
-      channelState.set(result.channel, result.value);
+      const context = {
+        channel: payload.c === undefined ? deltaContext.channel : payload.c,
+        operation: payload.o === undefined ? deltaContext.operation : payload.o,
+        path: payload.p === undefined ? deltaContext.path : payload.p
+      };
+      if (context.channel !== undefined && typeof context.channel !== 'string') {
+        throw new AndroidConversationEventError('Conversation delta channel must be a string.', 'CHATGPT_ANDROID_DELTA_INVALID_VALUE');
+      }
+      if (!DELTA_OPERATIONS.has(context.operation)) {
+        throw new AndroidConversationEventError('Unknown conversation delta operation.', 'CHATGPT_ANDROID_DELTA_UNKNOWN_OPERATION');
+      }
+      decodeDeltaPath(context.path);
+      if (payload.v === undefined && context.operation !== 'Remove') {
+        throw new AndroidConversationEventError('Conversation delta value is required for this operation.', 'CHATGPT_ANDROID_DELTA_INVALID_VALUE');
+      }
+      Object.assign(deltaContext, context);
       return Object.freeze({
         complete: false,
         eventOffset,
         delta: Object.freeze({
-          channel: result.channel,
-          operation: result.operation,
-          path: result.path,
-          value: result.value
+          channel: context.channel,
+          operation: context.operation,
+          path: context.path,
+          ...(payload.v === undefined ? {} : { value: payload.v })
         })
       });
     }
