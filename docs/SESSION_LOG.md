@@ -2133,3 +2133,6 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 - Added an explicit AbortSignal listener cleanup regression covering both normal source EOF and abort cancellation. This verifies that parser-owned abort listeners are detached on both terminal paths.
 - Declared `engines.node >=22` in package.json and synchronized package-lock root metadata. Latest package/lockfile head `c2180968e886e012ce4decb0ca627e4b6d94a628` passed CI `46691882488` across all three matrix jobs. CodeQL `46691882413` was still running at the time of this log entry; its final result must be checked before handoff.
 - This matrix certifies the tested Node majors on Ubuntu only. No Windows/macOS/architecture adapter claim is made. No runtime dependency was added and no Android product transport/decoder code was edited.
+
+
+- Verification closure: CodeQL run `46691882413` completed successfully on `c2180968e886e012ce4decb0ca627e4b6d94a628`, matching the successful three-major CI run `46691882488`. The package/lockfile engine declaration is therefore checked alongside all three Node compatibility jobs.
