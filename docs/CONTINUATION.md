@@ -1341,9 +1341,14 @@ Added private src/chatgpt/android-http-transport.cjs and tests/android-http-tran
 
 Behavior is not byte-for-byte Android parity: Node's DNS/TLS/trust-store/agent/proxy/socket semantics differ; connect timeout is measured to connect/secureConnect and read timeout is an inactivity timer; Node returns Buffer; response header spelling follows the first raw occurrence. No Android priority scheduling is inferred. The NativeStreamingHTTPClient module, HTTPRequestManager streaming byte-credit handle and OAuth Ktor client are untouched and not implemented. See docs/ANDROID_ORDINARY_HTTP_TRANSPORT.md and the superseding implementation note in docs/ANDROID_NATIVE_HTTP_MANAGER_TRACE.md.
 
-Package entry points and public TypeScript declarations remain unchanged. The private source is not yet included in the distribution archive because it is not wired into the shipped runtime/API; package/archive reliability ownership remains with Subagent 3. Run npm run check and verify CI/CodeQL after the code-bearing commit before treating this implementation as verified.
+Package entry points and public TypeScript declarations remain unchanged. The private source is included in the archive and syntax-check list because the existing package-consumer verifier requires every src module to be archived. It remains unexported and unwired. Only the package lint command, archive allowlist and archive expected-file list were minimally adjusted; no package-consumer algorithm changed. Run npm run check and verify CI/CodeQL after the code-bearing commit before treating this implementation as verified.
 
 
 ### Subagent 1 — guest provider-boundary continuation — 2026-12-01
 
 Resume from the provider/factory binding, not another global route scan. The currently identified `Lau31` dependencies (`Lvv31` DataStore, `Lcn8` AuthStorage, `Lsk8` AuthRepository, `Lof70` Statsig) do not establish a guest HTTP service. The generic Valdi HTTP manager registration is not linked to SessionManager. Trace the complete `Lau31` constructor/provider graph and its method callsites to a concrete guest request builder/transport invocation, or establish that no such dependency exists. Separately trace the two opaque `Lxk8` values and related `Lks31` state to their producers and writes. For composer, find the guest-specific ViewModel/client injection and prepare/send caller; do not reuse LocationCookieInitializer routes or authenticated DTOs. Keep guest stream worker selection open. No source-complete helper is currently justified.
+
+
+#### Subagent 4 package-verification correction — 2026-12-01
+
+CI initially found that the package-consumer verifier requires every CommonJS/ESM file under src/ to be in the archive. The private transport source was therefore added to the archive allowlist and archive test expected list, and to the package syntax-check chain. No package runtime dependency, package export, public type declaration or package-consumer algorithm was changed. Initial code test run passed 233/233; full verification of the corrected archive commit is pending.

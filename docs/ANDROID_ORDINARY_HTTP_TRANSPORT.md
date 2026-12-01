@@ -44,3 +44,8 @@ This is a source-guided behavioral adapter, not a claim that Node reproduces And
 Dedicated local-server tests are in tests/android-http-transport.test.cjs. They exercise the five observed methods, binary and UTF-8 bytes, empty bodies, headers, first-value duplicate reduction, redirects, HTTP error statuses, validation, HTTP and HTTPS, connect/read timeout paths, connection failure, abort paths, listener cleanup and keep-alive cleanup. The HTTPS test creates a temporary self-signed certificate with the local OpenSSL executable; it skips only if OpenSSL is unavailable. No real ChatGPT host, credentials or external endpoint is used.
 
 The adapter remains intentionally unwired until its contract and test results are reviewed at the integration boundary.
+
+
+## Package verification integration
+
+The private source is included in the internal ChatJS distribution archive and syntax-check list because the repository's package-consumer verifier requires every CommonJS/ESM source module under src/ to be present in the archive. It remains private: there is no package export, public TypeScript declaration or runtime wiring. The archive inclusion is packaging completeness, not a public capability claim.

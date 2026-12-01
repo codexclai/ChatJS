@@ -676,7 +676,7 @@ Subagent 3 extended package compatibility verification on 2026-12-01: ChatJS now
 The Node.js >=22 package metadata head `c2180968e886e012ce4decb0ca627e4b6d94a628` passed both CI `46691882488` (Node 22/24/26) and CodeQL `46691882413`.
 
 
-Subagent 4 added a private, unwired Node.js ordinary Android HTTPRequestManager transport adapter at src/chatgpt/android-http-transport.cjs with local HTTP/HTTPS tests. It handles only ordinary buffered requests; NativeStreamingHTTPClient, HTTPRequestManager streaming byte-credit and OAuth Ktor remain separate. Node-vs-Android timeout/TLS/agent differences and unresolved native streaming questions are documented in docs/ANDROID_ORDINARY_HTTP_TRANSPORT.md. CI verification is pending at handoff.
+Subagent 4 added a private, unwired Node.js ordinary Android HTTPRequestManager transport adapter at src/chatgpt/android-http-transport.cjs with local HTTP/HTTPS tests. It handles only ordinary buffered requests; NativeStreamingHTTPClient, HTTPRequestManager streaming byte-credit and OAuth Ktor remain separate. Node-vs-Android timeout/TLS/agent differences and unresolved native streaming questions are documented in docs/ANDROID_ORDINARY_HTTP_TRANSPORT.md. The private source is included in the internal archive and syntax-check chain to satisfy the existing package-consumer invariant; it remains unexported and unwired. The minimal packaging changes were necessary after CI exposed that invariant. Final corrected-commit CI/CodeQL verification is pending.
 
 
 ### Android guest provider-boundary handoff — 2026-12-01

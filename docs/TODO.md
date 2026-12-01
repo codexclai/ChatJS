@@ -1109,3 +1109,9 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Implement a private ordinary-request Node.js adapter using built-in HTTP/HTTPS with byte request/response handling, no redirects, first-value response headers, normal HTTP error responses, separate sanitized transport failures, AbortSignal cleanup and source-guided 30-second connect/read timeout defaults. Dedicated local-server tests added.
 - [ ] Run and inspect CI/npm check and CodeQL for the adapter commit; confirm the exact test count and archive result before marking verification complete.
 - [ ] Review the private adapter integration boundary only after legitimate auth/DPoP/integrity prerequisites are independently verified. Do not collapse NativeStreamingHTTPClient or HTTPRequestManager.performStreamingRequest into this adapter.
+
+
+### Subagent 4 package archive alignment — 2026-12-01
+
+- [x] Add the private transport module to the syntax-check command and distribution archive allowlist, and add its path to the archive manifest regression test. Subagent 3 committed the minimal package changes in e1044d325fa3b595463b9505bb1dd9ca84c11f76 after the first archive verification identified the source-module completeness invariant.
+- [ ] Verify npm run check, archive contents and CI/CodeQL on the final combined main head.

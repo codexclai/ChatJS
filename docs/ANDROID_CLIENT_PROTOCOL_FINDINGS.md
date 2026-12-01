@@ -2872,3 +2872,6 @@ The follow-up in [ANDROID_GUEST_SESSION_PROTOCOL_TRACE.md](ANDROID_GUEST_SESSION
 The missing link is the complete SessionManager constructor/provider binding plus a concrete injected guest-client implementation and its first request-building/transport callsite. For identity provenance, both opaque `Lxk8` strings and associated `Lks31` state must be traced back through their producers/writes. The `Lr10` QR descriptor, `Lx4k0` location-cookie path, authenticated `ChatGPTDirectResponseClient`, and generic HTTP manager are explicitly not guest-protocol evidence. The 111-module no-`/backend-anon` scan remains a bounded negative result only.
 
 No new wire schema or runtime helper is justified. The request/identity/composer/stream protocol remains blocked until those exact source edges are recovered.
+
+
+The private ordinary HTTP transport source is included in the internal module archive and syntax-check list to satisfy the package consumer's existing source-module completeness invariant. It remains unexported, unwired and without a public TypeScript API; no auth/session integration is implied.
