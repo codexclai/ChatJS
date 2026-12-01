@@ -22,6 +22,17 @@
 - Source control in this session did not provide an online local checkout. Direct `npm run check`, `npm ci`, and local tarball extraction could not be run here. The new checks are wired into the CI workflow; the current main-head workflow result must be observed before treating them as passing.
 - No authorized ChatGPT service E2E was performed or needed for this package-level audit.
 
+## Additional lifecycle reliability finding — 2026-12-01
+
+A fresh review of `ChatJSClient.close()` found a cleanup defect not covered by the previous lifecycle tests. The method set the client closed, emitted `close`, and only then removed listeners. Node's `EventEmitter.emit()` propagates a listener exception synchronously; if a listener threw, `removeAllListeners()` was skipped. Because later `close()` calls are intentionally idempotent, the listeners could remain retained indefinitely.
+
+Fixed this by placing listener removal in `finally`. The original listener exception still propagates, and subsequent close calls remain no-ops. Added a regression that asserts exception identity/propagation, closed state, skipped later listeners (normal EventEmitter semantics), complete listener removal across event names, and idempotent repeated close.
+
+- Runtime commit: `91bb042c1c7193595945f2ab714b8ba71a95147e`.
+- Regression commit: `2f555240a7e9ac2705acddba9c1031a8571b2a2a`.
+- CI and CodeQL for the exact pre-fix baseline `cef5ffd143cf96696f1ac78fcc8b851ba23fa990` passed (runs `46203323205` and `46203323155` respectively): 181/181 tests; archive build/extraction; installed CJS/ESM smoke tests; NodeNext TypeScript fixtures.
+- CI/CodeQL for the new fix commit are running; do not treat the new regression as verified until their results are inspected.
+
 ## Changes made
 
 - Added separate NodeNext declaration files for ESM and CommonJS, with matching runtime exports and constructor/lifecycle signatures.
