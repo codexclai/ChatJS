@@ -2125,3 +2125,11 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 - Downloaded and independently inspected CI artifact 15509494153. Outer ZIP SHA-256: `33fd23729302d8b72cd1457f80fb4e3db88f713ed2170d85f6ff0a1bfaccfa5c`; inner `ChatJS.tar.gz` SHA-256: `419420f8db7eeaa8c51ddfab6d263f109c8e7e5d3667aa76ec98d7a368bcc31d`. Extracted package contains all 15 discovered source modules, all three declaration files, package metadata/docs and all seven package export targets. Manual extracted CJS/ESM and cross-realm SSE smoke tests passed.
 - Node v22.16.0 focused local checks passed for cross-realm typed-array classification and split-UTF-8 decode-window behavior. Full CI suite is certified here on Node v26.13.1 only; no broader full Node matrix is claimed.
 - Code-only verification is on `49bb4104`; subsequent main commits through `847687e5` updated project-state/docs. The final audit and TODO were updated to record this evidence. No Android product decoder/transport implementation was edited by Subagent 3.
+
+
+## 2026-12-01 — Subagent 3 compatibility matrix and SSE cleanup
+
+- Extended CI from one moving LTS target to independent Node.js 22.x, 24.x and 26.x jobs with `fail-fast: false` and uniquely named archive artifacts. CI run `46691712784` passed on Node 22.23.5, 24.22.3 and 26.13.1; each job completed `npm run check`, 218/218 tests, the 22-file archive, installed CJS/ESM consumers and NodeNext TypeScript checks.
+- Added an explicit AbortSignal listener cleanup regression covering both normal source EOF and abort cancellation. This verifies that parser-owned abort listeners are detached on both terminal paths.
+- Declared `engines.node >=22` in package.json and synchronized package-lock root metadata. Latest package/lockfile head `c2180968e886e012ce4decb0ca627e4b6d94a628` passed CI `46691882488` across all three matrix jobs. CodeQL `46691882413` was still running at the time of this log entry; its final result must be checked before handoff.
+- This matrix certifies the tested Node majors on Ubuntu only. No Windows/macOS/architecture adapter claim is made. No runtime dependency was added and no Android product transport/decoder code was edited.
