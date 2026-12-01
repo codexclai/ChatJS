@@ -23,6 +23,10 @@
 - No authorized ChatGPT service E2E was performed or needed for this package-level audit.
 
 ## Concurrent source-module distribution correction — 2026-12-01
+### Current-main verification boundary after packaging repair
+
+The archive-specific regression passed on CI run `46687214833`: `tests/archive.test.cjs` reported success with the newly included decoder. The overall `npm test` step then failed in Subagent 2's Android event-decoder test, before `npm run test:package` could execute. The failing case is `tests/android-conversation-event-decoder.test.cjs:185`, "delta Add, Append, Patch, Remove, Replace and Truncate follow source operations". It applies `Remove` at `/list/0` to `[1,2,3]` and expects `[3]`; the implementation's standard array splice semantics produce `[2,3]`. All 182 tests from the preceding run (before the decoder tests were added) passed, and the new package archive test itself passes. This appears to be a fixture expectation mismatch in Subagent 2's owned test, not a package or lifecycle regression. Subagent 3 did not edit the decoder or its tests; Subagent 2 should correct/review the expected array. The package-consumer verifier and full latest-main CI remain unverified until the unit suite proceeds through `npm run test:package`.
+
 
 While reviewing Subagent 2's newly committed Android conversation event decoder, the existing package-consumer verifier correctly failed because `src/chatgpt/android-conversation-event-decoder.cjs` was present in `src/` but absent from the explicit archive manifest. The new module was already included in `npm run lint`; the defect was specifically distribution completeness.
 
