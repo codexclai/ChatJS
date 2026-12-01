@@ -128,3 +128,13 @@ Local runtime spot checks ran under Node `v22.16.0` for the cross-realm typed-ar
 3. An arbitrary async source that ignores both cancellation and `iterator.return()` can retain resources it owns; ChatJS requests cleanup without awaiting forever but cannot forcibly terminate the source.
 4. The 16 KiB decode window bounds ChatJS's transient decoded string allocation; it does not cap the original Uint8Array allocation supplied by the source.
 5. Keep product-specific Android transport, full event-schema coverage and authorized end-to-end interoperability tracked separately; this package audit is not evidence that a complete Android client workflow is implemented.
+
+
+## 2026-12-01 — Node.js compatibility and abort-listener cleanup addendum
+
+The previous single-LTS limitation is superseded. CI now tests Node.js `22.x`, `24.x`, and `26.x` independently on Ubuntu, with `fail-fast: false` and distinct artifacts per major. Package metadata and lockfile declare `engines.node: >=22`.
+
+- CI `46691712784` on `ad86485bed84ef4289a81ac69ec819828ad7277a`: all three matrix jobs passed; Node versions were 22.23.5, 24.22.3 and 26.13.1. Each ran `npm run check`, 218/218 tests, the 22-file archive build, package manifest/installed-consumer checks, NodeNext TypeScript fixtures and extracted CJS/ESM smoke tests.
+- Added a focused SSE regression that instruments a real AbortSignal and proves its registered abort listener is removed on both normal EOF and cancellation. This is an explicit resource-cleanup invariant not previously asserted by the suite.
+- The matrix/cleanup change is on commit `ad86485`; the subsequent `engines >=22` package/lockfile metadata change is on `c2180968`. CI for the latter is `46691882488` and passed all three matrix jobs. CodeQL `46691882413` is associated with that latest code/package head; verify its final conclusion before handoff.
+- The package compatibility boundary is now Node.js 22 or newer, with CI coverage for Node 22, 24 and 26 on Ubuntu. This does not claim Windows/macOS or architecture-specific host-adapter compatibility; those remain a separate future matrix once host adapters exist.
