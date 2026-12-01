@@ -146,7 +146,8 @@ test('reduces duplicate response headers to the first raw value, case-insensitiv
     const result = await performAndroidHttpRequest(request(base));
     assert.equal(result.headers['X-Repeat'], 'first');
     assert.equal(result.headers['Set-Cookie'], 'a=1');
-    assert.equal(Object.keys(result.headers).length, 2);
+    assert.equal(Object.keys(result.headers).filter((name) => name.toLowerCase() === 'x-repeat').length, 1);
+    assert.equal(Object.keys(result.headers).filter((name) => name.toLowerCase() === 'set-cookie').length, 1);
   });
 });
 

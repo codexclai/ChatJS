@@ -159,7 +159,6 @@ function createAndroidHttpTransport({
             () => finishFailure('ANDROID_HTTP_READ_TIMEOUT'),
             readTimeoutMs
           );
-          readTimer.unref?.();
         };
         const onAbort = () => finishFailure('ANDROID_HTTP_ABORTED');
 
@@ -179,7 +178,6 @@ function createAndroidHttpTransport({
           connectTimer = setTimeout(() => finishFailure(
             connected ? 'ANDROID_HTTP_READ_TIMEOUT' : 'ANDROID_HTTP_CONNECT_TIMEOUT'
           ), connectTimeoutMs);
-          connectTimer.unref?.();
         }
 
         req.once('socket', (socket) => {
