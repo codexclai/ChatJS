@@ -9,6 +9,8 @@ const {
   buildAndroidConversationResumeRequest,
   isAndroidConversationCloseAfterText,
   nextAndroidConversationHandoffCount,
+  dispatchAndroidConversationUpdate,
+  consumeAndroidConversationStream,
   decodeDeltaPath,
   applyAndroidConversationDelta,
   AndroidConversationResponseProcessor
@@ -349,6 +351,74 @@ test('stream adapter propagates cancellation from the generic SSE parser', async
     }
   })();
   await assert.rejects(consume, { code: 'CHATJS_SSE_ABORTED' });
+});
+
+test('stream consumer dispatches text and terminal completion through the response processor', async () => {
+  const calls = [];
+  const processor = new AndroidConversationResponseProcessor({
+    onPreparedContent: (content, streaming) => calls.push(['content', content, streaming]),
+    onComplete: () => calls.push(['complete'])
+  });
+  const result = await consumeAndroidConversationStream(bytes(
+    'data: {"message":{"id":"m","author":{"role":"assistant"},"content":{"parts":["hello"]}}}\\n\\n',
+    'data: [DONE]\\n\\n'
+  ), processor);
+  assert.deepEqual(result, { status: 'complete', eventOffset: 1 });
+  assert.deepEqual(calls, [['content', 'hello', false], ['complete']]);
+});
+
+test('stream consumer flushes before reporting non-cancellation failure', async () => {
+  const calls = [];
+  const processor = new AndroidConversationResponseProcessor({
+    onPreparedContent: (content, streaming) => calls.push(['content', content, streaming]),
+    onError: (error, code) => calls.push(['error', code])
+  });
+  async function* broken() {
+    yield Buffer.from('data: {"message":{"id":"m","author":{"role":"assistant"},"content":{"parts":["part"]}}}\\n\\n');
+    throw new Error('transport failed');
+  }
+  const result = await consumeAndroidConversationStream(broken(), processor);
+  assert.equal(result.status, 'failed');
+  assert.deepEqual(calls[0], ['content', 'part', false]);
+  assert.deepEqual(calls[1], ['error', 'CHATJS_SSE_STREAM_FAILED']);
+});
+
+test('stream consumer treats the exact transport close after text as completion', async () => {
+  const calls = [];
+  const processor = new AndroidConversationResponseProcessor({
+    onPreparedContent: (content, streaming) => calls.push(['content', content, streaming]),
+    onComplete: () => calls.push(['complete']),
+    onError: () => calls.push(['error'])
+  });
+  async function* closedAfterText() {
+    yield Buffer.from('data: {"message":{"id":"m","author":{"role":"assistant"},"content":{"parts":["part"]}}}\\n\\n');
+    throw new Error('The SSE connection closed after text has already been received');
+  }
+  const result = await consumeAndroidConversationStream(closedAfterText(), processor);
+  assert.deepEqual(result, {
+    status: 'complete',
+    eventOffset: 1,
+    reason: 'transport_closed_after_text'
+  });
+  assert.deepEqual(calls, [['content', 'part', false], ['complete']]);
+});
+
+test('stream consumer cancellation is silent and stops the response processor', async () => {
+  const controller = new AbortController();
+  const calls = [];
+  const processor = new AndroidConversationResponseProcessor({
+    onPreparedContent: (...args) => calls.push(['content', ...args]),
+    onComplete: () => calls.push(['complete']),
+    onError: () => calls.push(['error'])
+  });
+  async function* stalled() {
+    yield Buffer.from('data: {"type":"unknown"}\\n\\n');
+    await new Promise((resolve) => controller.signal.addEventListener('abort', resolve, { once: true }));
+  }
+  const pending = consumeAndroidConversationStream(stalled(), processor, { signal: controller.signal });
+  setImmediate(() => controller.abort());
+  assert.deepEqual(await pending, { status: 'cancelled', eventOffset: 1 });
+  assert.deepEqual(calls, []);
 });
 
 test('response processor enforces a configurable UTF-8 content buffer limit', () => {
