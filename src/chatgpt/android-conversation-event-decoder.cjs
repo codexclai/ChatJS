@@ -83,7 +83,15 @@ function writeAt(root, segments, operation, value) {
     if (operation === 'Append') {
       if (typeof root === 'string' && typeof value === 'string') return root + value;
       if (Array.isArray(root) && Array.isArray(value)) return root.concat(value);
-      if (isObject(root) && isObject(value)) return Object.assign(root, cloneJsonValue(value));
+      if (isObject(root) && isObject(value)) {
+        const merged = cloneJsonValue(root);
+        for (const [key, item] of Object.entries(value)) {
+          Object.defineProperty(merged, key, {
+            value: cloneJsonValue(item), enumerable: true, writable: true, configurable: true
+          });
+        }
+        return merged;
+      }
       throw new AndroidConversationEventError('Append requires matching string, array, or object values.', 'CHATGPT_ANDROID_DELTA_INVALID_VALUE');
     }
     if (operation === 'Truncate') {
@@ -198,6 +206,9 @@ function createAndroidConversationEventDecoder(options = {}) {
       return Object.freeze({ complete: true, terminal: 'done', eventOffset });
     }
 
+    if (eventOffset === Number.MAX_SAFE_INTEGER) {
+      throw new AndroidConversationEventError('Conversation event offset exceeded the safe integer range.', 'CHATGPT_ANDROID_EVENT_OFFSET_LIMIT');
+    }
     eventOffset += 1;
     let payload;
     try {
