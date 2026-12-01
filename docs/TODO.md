@@ -1078,3 +1078,18 @@ Never create branches or worktrees. Keep all repository work on main.
 - [ ] Implement a guest protocol component only after these source-backed request/response and identity contracts are complete; add deterministic tests and authorized guest E2E without fabricating identities or credentials.
 
 - [ ] Subagent 2: resolve the current Android event-decoder test mismatch at tests/android-conversation-event-decoder.test.cjs:185 (Remove /list/0 from [1,2,3] yields [2,3], while the test expects [3]); rerun full CI so package consumer verification executes after npm test.
+
+
+## Android conversation event-decoder implementation — 2026-12-01
+
+- [x] Add private Android-specific event decoder layered on the generic SSE framing parser; preserve product-agnostic generic SSE module.
+- [x] Implement [DONE] versus non-[DONE] offset semantics, malformed/unknown event ignore behavior, message_stream_complete terminal handling, resume-token capture and validated non-terminal stream-handoff continuation.
+- [x] Implement the source-observed six delta operations and bounded JSON-pointer path validation; preserve c/o/p envelope state when omitted on later delta events.
+- [x] Implement verified assistant/tool message validation, assistant text suffix extraction per message ID, conversation-state update and separation of thoughts/reasoning-recap/tool/routed messages from visible text.
+- [x] Implement private response-processor 16 ms text batching, final flush before completion/failure, silent cancellation and timer cleanup.
+- [x] Add deterministic tests for terminal markers, malformed/unknown payloads, offsets, resume/handoff, message ordering/suffixes, delta operations/paths, stream cancellation, response flush/failure/cancel and timed batching.
+- [ ] Complete generated event subtype inventory and exact schemas: visually-hidden marker, thinking-preamble metadata key, reasoning accumulator snapshots, DIL extraction and schema, entity-reference nesting/deduplication, and other polymorphic content.
+- [ ] Integrate normalized deltas with the source-equivalent per-channel message state and full worker/host response-message correlation; current helper deliberately does not invent the missing state seed/ownership.
+- [ ] Implement the direct worker lifecycle only after transport/session prerequisites: three-handoff ceiling, prior-stream close/cancel ordering, /resume request execution, and the source-specific close-after-text completion classification.
+- [ ] Match response processor Markdown block conversion and completion-delay semantics without importing Android UI-only dependencies; exact delay and parser contract still need source recovery.
+- [ ] Verify interruption/recovery and history synchronization with authorized live-session tests after the real transport, secure signer and account prerequisites exist.
