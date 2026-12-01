@@ -2,6 +2,14 @@
 
 const DEFAULT_MAX_LINE_LENGTH = 1024 * 1024;
 const DEFAULT_MAX_EVENT_BYTES = 8 * 1024 * 1024;
+const typedArrayTagGetter = Object.getOwnPropertyDescriptor(
+  Object.getPrototypeOf(Uint8Array.prototype),
+  Symbol.toStringTag
+).get;
+
+function isUint8Array(value) {
+  return ArrayBuffer.isView(value) && typedArrayTagGetter.call(value) === 'Uint8Array';
+}
 
 class ServerSentEventError extends Error {
   constructor(message, options = {}) {
@@ -276,7 +284,7 @@ async function* parseServerSentEvents(source, options = {}) {
         break;
       }
 
-      if (!(result.value instanceof Uint8Array)) {
+      if (!isUint8Array(result.value)) {
         throw new ServerSentEventError('The Server-Sent Events source yielded a non-byte chunk.', {
           code: 'CHATJS_SSE_INVALID_CHUNK'
         });
