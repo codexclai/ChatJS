@@ -414,10 +414,11 @@ test('stream consumer cancellation is silent and stops the response processor', 
   });
   async function* stalled() {
     yield Buffer.from('data: {"message":{"id":"m","author":{"role":"tool"},"content":{"parts":["reasoning"]}}}\n\n');
-    await new Promise((resolve) => controller.signal.addEventListener('abort', resolve, { once: true }));
+    if (!controller.signal.aborted) {
+      await new Promise((resolve) => controller.signal.addEventListener('abort', resolve, { once: true }));
+    }
   }
   const pending = consumeAndroidConversationStream(stalled(), processor, { signal: controller.signal });
-  setImmediate(() => controller.abort());
   assert.deepEqual(await pending, { status: 'cancelled', eventOffset: 1 });
   assert.deepEqual(calls, []);
 });
