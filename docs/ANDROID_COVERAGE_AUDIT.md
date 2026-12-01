@@ -189,3 +189,12 @@ The decoder is private and absent from public entry points/types. It adds no tra
 The private event decoder now includes `dispatchAndroidConversationUpdate` and `consumeAndroidConversationStream`, connecting verified message/text updates to the response processor and handling terminal completion, final flush, non-cancellation errors, silent abort cancellation, and the exact source-observed close-after-text completion case. A normal EOF without an explicit terminal marker remains `incomplete`. Pure resume request descriptor, three-handoff count and close-after-text helpers are implemented without performing transport or retry. The current CI snapshot passed 217/217 tests and verified the 22-module archive; CodeQL run `46689552862` also completed successfully on the same code-bearing commit.
 
 The source-complete conversation workflow is still not implemented: full event subtype schemas, reasoning accumulator snapshots, DIL/entity-reference extraction, hidden-message marker, Markdown block parsing/delayed completion, worker correlation, channel-state application, actual `/resume` HTTP transport, interruption recovery and history synchronization remain gaps.
+
+
+## Audit addendum — guest provider boundary reconciliation — 2026-12-01 — Subagent 1
+
+A focused call-graph reconciliation did not find a concrete guest HTTP collaborator among the currently identified `Lau31` dependencies: `Lvv31` is local session DataStore, `Lcn8` AuthStorage, `Lsk8` AuthRepository and `Lof70` Statsig/experimentation. The separate `Lsk8` DPoP/credential-refresh path is AuthSession/account work, not proven guest creation. The generic Valdi HTTP registration (`Lb6` / `Lbqd1` / `Luhs`) has not been connected to SessionManager or a guest composer caller.
+
+This narrows the next target to the complete `Lau31` constructor/provider binding and a concrete guest-client request callsite; the producer/write path for the two opaque `Lxk8` values and related `Lks31` state is also missing. The QR-login profile, location-cookie route owner, authenticated direct-response client and generic transport are ruled out as proof of guest creation/send. The all-111-Valdi no-`/backend-anon` result remains bounded and cannot exclude DEX/native/reflection-based injection.
+
+No guest runtime code or tests were added: there is still no source-complete request/response contract to implement.

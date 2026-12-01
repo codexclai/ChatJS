@@ -392,8 +392,8 @@ Remaining questions are limited to stripped C++ HTTPRequestManagerModuleFactory 
 
 See [ANDROID_GUEST_SESSION_PROTOCOL_TRACE.md](ANDROID_GUEST_SESSION_PROTOCOL_TRACE.md).
 
-- What concrete injected service/provider issues the first-party guest create/replacement request from the `Lgs31.b → Lau31.G` SessionManager path? The inspected mutex/eligibility/DataStore methods are local only.
-- What generates or supplies the two opaque `Lxk8` values and associated `Lks31` state used to compose `sessions/guest-*` paths? Are they local identifiers or server-issued values? No provenance is established.
+- What is the complete `Lau31` constructor/provider binding, and does it inject a concrete guest network collaborator? The identified fields are `Lvv31` session DataStore, `Lcn8` AuthStorage, `Lsk8` AuthRepository and `Lof70` Statsig; none is established as a guest HTTP client. The generic `Lb6/Lbqd1/Luhs` Valdi transport registration has no proven call edge from SessionManager. Find the provider/factory binding and first request-building/transport callsite, or prove the manager has no such dependency.
+- What generates or supplies the two opaque `Lxk8` values and associated `Lks31` state used to compose `sessions/guest-*` paths? Follow their constructor callers and writes to a local generator or remote response serializer; do not infer identity type from the path.
 - What are the exact guest create/refresh HTTP endpoint, method, headers, request/response DTOs, cookie/token handling, expiration trigger, replacement/rotation and failure semantics?
 - Which actual guest composer caller prepares/sends a message? The `/backend-anon/f/conversation*` constants belong to `LocationCookieInitializer`, not a proven composer.
 - Does guest conversation streaming reuse the authenticated `ChatGPTDirectResponseClient` SSE worker/event protocol, or use a separate transport? No guest branch/schema is traced.

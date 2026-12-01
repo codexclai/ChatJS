@@ -2147,3 +2147,14 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 - The private adapter is intentionally not exported, authenticated or wired into conversations; it is not included in the distribution archive pending integration/API review. Streaming implementations remain unimplemented.
 - Node timeout/socket/TLS/agent semantics differ from Android HttpURLConnection; details and unverified edges are documented.
 - Local execution was not available through the connected GitHub-only workspace; CI/npm check and CodeQL must be inspected after commit. Do not claim tests passed until the matching commit's CI completes.
+
+
+## 2026-12-01 — Subagent 1 guest provider-boundary follow-up
+
+- Reconciled the current main head and the existing guest-session, Android protocol, coverage-audit, native HTTP manager and open-question records before editing. Live repository was `codexclai/ChatJS`; `main` was the only branch, with no open issues or pull requests. No other subagent implementation files were changed.
+- Followed the existing method-level guest path from `Lgs31.b → Lau31.G` and documented the currently identified SessionManager collaborators: `Lvv31` DataStore, `Lcn8` AuthStorage, `Lsk8` AuthRepository and `Lof70` Statsig. The inspected path still contains local eligibility/mutex/state persistence, not a concrete guest request builder.
+- Explicitly ruled out candidate conflations: Statsig is configuration; DataStore is local persistence; the AuthRepository DPoP refresh branch is authenticated AuthSession work; Lr10/Lqz8 is QR sign-in; Lx4k0 is LocationCookieInitializer; ChatGPTDirectResponseClient is account-scoped; and Lb6/Lbqd1/Luhs is generic HTTP registration without a demonstrated SessionManager call edge.
+- Reconciled the two opaque Lxk8 values and Lks31 state used by Lxzp0 guest-directory composition. Their producers, writes, entropy and local-versus-remote provenance remain unknown; no identifier/token/cookie/device semantics were assigned.
+- Updated the guest trace, Android protocol findings, coverage audit, open questions, TODO, AI memory, continuation and project-state records with the exact missing provider/factory binding and the next source evidence needed. No runtime code or tests were added because the request/identity contract remains incomplete.
+- Source limitation: this pass used the committed static DEX/Valdi findings and did not perform a new APK extraction or execute Android. No app, account, Play Integrity exchange or network request was used.
+- Repository state at start: main `9194a1521424774ffae5a15c2aefbee65a425c99`, one branch, zero open issues/PRs. CodeQL `46706743997` passed on that head; CI `46706743812` was queued at the last check. Verify CI on the final documentation commit before handoff.

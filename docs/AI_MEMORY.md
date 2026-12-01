@@ -677,3 +677,10 @@ The Node.js >=22 package metadata head `c2180968e886e012ce4decb0ca627e4b6d94a628
 
 
 Subagent 4 added a private, unwired Node.js ordinary Android HTTPRequestManager transport adapter at src/chatgpt/android-http-transport.cjs with local HTTP/HTTPS tests. It handles only ordinary buffered requests; NativeStreamingHTTPClient, HTTPRequestManager streaming byte-credit and OAuth Ktor remain separate. Node-vs-Android timeout/TLS/agent differences and unresolved native streaming questions are documented in docs/ANDROID_ORDINARY_HTTP_TRANSPORT.md. CI verification is pending at handoff.
+
+
+### Android guest provider-boundary handoff — 2026-12-01
+
+The guest follow-up now narrows the unresolved service boundary. The identified `Lau31` dependencies are `Lvv31` session DataStore, `Lcn8` AuthStorage, `Lsk8` AuthRepository and `Lof70` Statsig; none is a proven guest HTTP client. The DPoP/credential-refresh path is separate AuthSession work. The generic `Lb6/Lbqd1/Luhs` Valdi HTTP manager registration has no demonstrated call edge from SessionManager or a guest composer. `Lr10/Lqz8` is QR sign-in, `Lx4k0` is LocationCookieInitializer, and `ChatGPTDirectResponseClient` is account-scoped. The no-`/backend-anon` scan across 111 Valdi modules remains bounded, not proof that no DEX/native/injected guest service exists.
+
+The exact missing link is the complete `Lau31` constructor/provider binding plus a concrete guest-client implementation and first request-builder/transport callsite. The producers/writes of both opaque `Lxk8` values and associated `Lks31` state remain unknown. Do not infer identity types, endpoints, DTOs, or streaming parity. No guest runtime implementation was justified.

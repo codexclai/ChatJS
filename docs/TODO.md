@@ -1072,10 +1072,11 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Reconfirm that `/backend-anon/f/conversation*` constants are consumed by LocationCookieInitializer for `locationPermissionCookieSettings`, not established composer routes.
 - [x] Inspect the shipped `chatgpt_services` direct-response module and distinguish its account-scoped Bearer/account-ID request from guest behavior.
 - [x] Recheck Temporary Chat's independent UI/conversation metadata markers and keep it separate from logged-out AnonymousSession.
-- [ ] Trace the injected guest-session service/provider to its actual create/replacement HTTP callsite and recover exact request/response serialization.
-- [ ] Trace origin and generation/persistence of the opaque values used in `sessions/guest-*`; establish whether a server response supplies legitimate session identity.
+- [x] Reconcile the currently identified SessionManager collaborators and rule out Statsig, local DataStore, AuthStorage/AuthRepository DPoP refresh, QR login, LocationCookieInitializer, authenticated composer and generic Valdi HTTP registration as proven guest create/send implementations.
+- [ ] Recover the complete Lau31 constructor/provider binding and identify the concrete guest network collaborator (if any), then trace its first request-building and transport callsite; do not infer a service from the generic NativeHTTPClient bridge.
+- [ ] Trace both opaque Lxk8 values and associated Lks31 state through constructor callers, producers and writes; establish whether values are locally generated or received from a server response.
 - [ ] Trace remote refresh/expiry/replacement/retirement ordering and exact failure handling.
-- [ ] Trace the guest composer prepare/send caller and request/response schema independently from LocationCookieInitializer and the authenticated composer.
+- [ ] Trace the guest composer ViewModel/client injection and prepare/send caller independently from LocationCookieInitializer and the authenticated composer; recover its own request/response schemas and attachment policy.
 - [ ] Establish guest streaming selection and whether it reuses or differs from the authenticated SSE/event/resume protocol.
 - [ ] Recover account/region/feature/entitlement/host prerequisites and sign-in-forcing conditions.
 - [ ] Implement a guest protocol component only after these source-backed request/response and identity contracts are complete; add deterministic tests and authorized guest E2E without fabricating identities or credentials.

@@ -2863,3 +2863,12 @@ The Node.js helper also applies local defensive buffer bounds: at most 128 track
 ## Android ordinary HTTP transport — ChatJS implementation status — 2026-12-01
 
 A private ordinary-request adapter now exists at src/chatgpt/android-http-transport.cjs with local-only tests at tests/android-http-transport.test.cjs. It implements the source-backed HTTPRequestManager ordinary request shape and first-value response-header behavior using Node built-in HTTP/HTTPS, with no public export or authentication/session integration. See docs/ANDROID_ORDINARY_HTTP_TRANSPORT.md for exact behavior and Node-vs-Android limits. It does not implement NativeStreamingHTTPClient, HTTPRequestManager.performStreamingRequest byte-credit semantics or OAuth Ktor. No real ChatGPT endpoint or credential is used by tests.
+
+
+## 2026-12-01 — Guest injected-service boundary reconciliation — Subagent 1
+
+The follow-up in [ANDROID_GUEST_SESSION_PROTOCOL_TRACE.md](ANDROID_GUEST_SESSION_PROTOCOL_TRACE.md#injected-serviceprovider-boundary-follow-up--2026-12-01) makes the current injection gap explicit. The inspected `Lau31` collaborators are `Lvv31` session DataStore, `Lcn8` AuthStorage, `Lsk8` AuthRepository and `Lof70` Statsig/experimentation; none is established as a guest HTTP client. The `Lsk8` DPoP/credential-refresh path is a separate AuthSession flow. The generic Valdi HTTP manager registration (`Lb6` / `Lbqd1` / `Luhs`) has no call edge from SessionManager or guest composer.
+
+The missing link is the complete SessionManager constructor/provider binding plus a concrete injected guest-client implementation and its first request-building/transport callsite. For identity provenance, both opaque `Lxk8` strings and associated `Lks31` state must be traced back through their producers/writes. The `Lr10` QR descriptor, `Lx4k0` location-cookie path, authenticated `ChatGPTDirectResponseClient`, and generic HTTP manager are explicitly not guest-protocol evidence. The 111-module no-`/backend-anon` scan remains a bounded negative result only.
+
+No new wire schema or runtime helper is justified. The request/identity/composer/stream protocol remains blocked until those exact source edges are recovered.

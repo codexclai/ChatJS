@@ -105,6 +105,42 @@ Consequently, the log phrase “refresh” must not be interpreted as evidence o
 
 The DEX also contains logout reason enum values including `ANONYMOUS_LOGIN_NOT_SUPPORTED`, `CONVERSATION_FORCE_LOGIN` and `EXPIRED_SESSION_KEY`. These are reason identifiers, not a decoded guest HTTP response or proof of the exact policy/trigger. Guest expiry timing, remote revocation and server retirement are not established.
 
+## 2A. Injected service/provider boundary follow-up — 2026-12-01
+
+This pass reconciles the already-decoded SessionManager call graph with the separately documented Android Valdi/native HTTP registration. It does not establish a remote guest service or a request.
+
+### What the injected boundary currently proves
+
+- The concrete local manager path is `Lgs31.b → Lau31.G`. The inspected `Lau31.G` coroutine acquires `Lmgo0`, calls `Llzx.n / Lwk8` for local model/feature/session eligibility, then enters the manager's `Lau31.E` state transition and `Lvv31` persistence path.
+- The currently identified `Lau31` collaborators are `Lvv31` (session DataStore/state), `Lcn8` (AuthStorage), `Lsk8` (AuthRepository), and `Lof70` (Statsig/experimentation). None is established as a guest HTTP client. In particular, `Lof70` is not a service-provider candidate: its known implementation is `Lmx71` / `Lbu70` feature evaluation.
+- `Lsk8` participates in a separate credential-backed `Lau31.n` path reached from `Lks31.c` / AuthSession. The traced `Ldt31` / `Ld7x` work uses DPoP and credential refresh. No evidence connects that path to the anonymous fallback or to guest identity issuance.
+- `Lxzp0` is a local storage-path composer. It reads two opaque string values through the observed `Lks31` / `Lxk8` value path and joins them with a hyphen beneath `sessions/guest-`. The producer of either value, the writes that populate them, and their relation to any response remain untraced.
+- The generic Valdi HTTP bootstrap is separately known: `Lb6.a()` registers module factories from Android Context; `Lbqd1` builds the `Luhs` HTTP/HTTPS router and installs the request manager through `NativeBridge.setRuntimeManagerRequestManager`. The native manager and Java HTTP workers are transport infrastructure. No call edge from `Lau31`, `Lgs31`, or `Lxzp0` to a guest request through this bridge has been demonstrated. Do not promote the generic bridge into the missing guest provider.
+
+### Candidate paths ruled out as the guest create/send implementation
+
+| Candidate | Source-backed attribution | Why it is not the missing guest protocol |
+| --- | --- | --- |
+| `Lof70` | Statsig/experiment interface; `Lmx71` and `Lbu70` implementations | Feature/config evaluation, not an HTTP session service |
+| `Lvv31` | Session DataStore | Local metadata persistence, not remote identity issuance |
+| `Lcn8` / `Lsk8` | AuthStorage / AuthRepository | Credential-backed account auth dependencies; the traced DPoP refresh branch is separate from guest fallback |
+| `Lr10` / `Lqz8` | Local anonymous-session profile descriptor passed to QrLoginApi | Observed routes are QR sign-in/review operations, not guest creation or composer send |
+| `Lx4k0` / `Lcl00` | LocationCookieInitializer during `locationPermissionCookieSettings` | Owns the tempting `/backend-anon/f/conversation*` constants; not a proven message composer |
+| `ChatGPTDirectResponseClient` | Authenticated Valdi conversation client | Requires account access token and account ID; guest parity is not established |
+| `Lbqd1` / native HTTP manager | Generic Valdi HTTP transport registration | No guest SessionManager callsite or guest request DTO is connected to it |
+
+The scan of all 111 decompressed Valdi modules found no `/backend-anon` route string. This is only a bounded negative result for those modules; it does not rule out a DEX-defined, native, reflectively registered, or otherwise injected guest client.
+
+### Exact missing link and next source evidence required
+
+The missing edge is **the concrete provider/factory binding and implementation of any guest network collaborator used by the `Lau31` SessionManager path**, followed by the first method that builds a request and invokes a transport. The existing trace identifies local collaborators but not a guest HTTP dependency, its constructor parameter/field, its DI registration, or a concrete call from `Lau31.G` / `Lau31.E` into such a service. If the actual manager has no such collaborator, the next step is to establish that from its complete constructor, generated provider/factory graph, and all method callsites—not infer that remote creation exists.
+
+For identity provenance, follow the definitions, constructor callsites, and writes for both opaque `Lxk8` strings and the corresponding `Lks31` state values until a local generator or remote response serializer is identified. The current path-building use does not classify either value.
+
+For composer behavior, identify the guest-specific ViewModel/client injection and its prepare/send caller independently of the location-cookie initializer and the authenticated direct-response client. Only then can the request DTO, response DTO, attachment handling, stream worker and terminal behavior be attributed.
+
+**Confidence:** high for the local SessionManager path and the exclusions in the table; unknown for whether a distinct remote guest service exists, where it is registered, and whether guest streaming shares the authenticated worker. No endpoint, identity type, request schema, replacement rule or runtime helper is inferred from this boundary.
+
 ## 3. Endpoint and request attribution
 
 ### Anonymous root configuration — high confidence, not a request
