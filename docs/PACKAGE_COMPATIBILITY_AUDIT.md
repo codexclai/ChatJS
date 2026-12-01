@@ -183,3 +183,16 @@ Across the six Ubuntu/Windows artifacts from CI run `46708871184` and the macOS 
 ### Remaining compatibility boundary
 
 The current package has complete Node 22/24/26 verification on Ubuntu 26.04 and Windows Server 2025, and Node 24.19.0 verification on macOS 15 Intel. macOS Node 22 and Node 26 remain queued and are not claimed as passing. Recheck CI run `46709472634` before extending the macOS claim. No Windows/macOS host-adapter behavior, additional OS releases, or complete architecture matrix is certified by these package checks.
+
+
+### Final documentation snapshot — 2026-12-01
+
+The documentation-only package compatibility update is commit `33ae4531fbbc516c03875a49c852143ae78d1d7d`. Its CI run `46710480741` passed all six Ubuntu/Windows combinations (233/233 tests, zero skips); the three macOS 15 Intel jobs were queued at last inspection. CodeQL `46710480555` passed.
+
+Because `ChatJS.md` is included in the distribution archive and its runtime-compatibility paragraph changed in that documentation commit, the current archive hash differs from the earlier `c311def` snapshot. Six Ubuntu/Windows artifacts from run `46710480741` were downloaded and compared:
+
+- Current `ChatJS.tar.gz` SHA-256: `a805dc49f6c99aac65415cbb8098fc3e5b48d622a38744531b7119366d460a59`
+- Current decompressed TAR SHA-256: `ddb3b37d089383f024f0da173d01d3e35a9126fdac71c293e17bff419e406401`
+- All six Ubuntu 26.04 / Windows Server 2025 Node 22/24/26 artifacts produced identical inner gzip and TAR hashes. The current macOS artifacts for this documentation snapshot were not yet available.
+
+The previous `d688bd63...` gzip / `148de727...` TAR hashes remain correct for the immediately preceding package snapshot, including the completed macOS 15 Node 24 artifact from run `46709472634`; they are superseded for the final documentation snapshot by the hashes above.

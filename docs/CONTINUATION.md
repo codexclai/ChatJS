@@ -1368,3 +1368,8 @@ Latest CI run `46709472634` has seven passing jobs: Ubuntu 26.04 Node 22.23.5/24
 Archive SHA-256: compressed `ChatJS.tar.gz` `d688bd630a0c0203a21d7d922b2c996f5ffaf9551af8e398b9bbc74557b85db9`; decompressed TAR `148de727294aaa627875e9364c23801caaa80e20e19bcce2fcf4f22ed5449524`. Both match on Ubuntu, Windows, and the completed macOS artifact.
 
 **Next Subagent 3 action:** recheck the two queued macOS jobs in CI run `46709472634`. Only mark macOS 22/26 complete after those exact jobs pass. Keep architecture-specific host-adapter compatibility out of scope until adapters exist.
+
+
+## Final snapshot follow-up — 2026-12-01
+
+The final documentation commit is `33ae4531fbbc516c03875a49c852143ae78d1d7d`. CI `46710480741` passed the six Ubuntu/Windows jobs and left macOS 15 Intel Node 22/24/26 queued at last inspection. CodeQL `46710480555` passed. The final archive hash, after the included `ChatJS.md` compatibility paragraph changed, is `a805dc49f6c99aac65415cbb8098fc3e5b48d622a38744531b7119366d460a59` (gzip) and `ddb3b37d089383f024f0da173d01d3e35a9126fdac71c293e17bff419e406401` (decompressed TAR), identical across all six Ubuntu/Windows artifacts. Recheck the queued macOS jobs before claiming final-snapshot macOS coverage.

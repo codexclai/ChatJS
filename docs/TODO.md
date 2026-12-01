@@ -1125,3 +1125,6 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Verify the complete 233-test package check on Ubuntu 26.04 and Windows Server 2025 for Node 22.x, 24.x and 26.x; verify macOS 15 Intel on Node 24.19.0.
 - [ ] Recheck macOS 15 Intel Node 22.x and 26.x jobs in CI run 46709472634; both were queued at the latest inspection and must not be marked complete until they pass.
 - [x] Keep matrix failures independent with `fail-fast: false`; use OS+Node-specific artifact names and avoid canceling in-flight matrices on concurrent main pushes.
+
+
+- [ ] Recheck macOS 15 Intel Node 22.x, 24.x and 26.x jobs on final documentation snapshot CI run 46710480741; all three were queued at the latest inspection. The prior Node 24.19.0 pass was on the immediately preceding package snapshot.

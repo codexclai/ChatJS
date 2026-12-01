@@ -2171,3 +2171,10 @@ The documentation/TODO/continuity synchronization head 329c8a72f59360debde0c53eb
 - Compared real GitHub artifacts and found gzip byte 9 was the sole compressed-file difference between Windows and Unix; decompressed TAR payloads were identical. Normalized the OS marker to 255 and added a regression assertion (commit `c311defd`). The verified inner archive SHA-256 is `d688bd630a0c0203a21d7d922b2c996f5ffaf9551af8e398b9bbc74557b85db9`; decompressed TAR SHA-256 is `148de727294aaa627875e9364c23801caaa80e20e19bcce2fcf4f22ed5449524`.
 - Latest CI run `46709472634`: Ubuntu 26.04 passed Node 22.23.5, 24.22.3, 26.13.1; Windows Server 2025 passed 22.23.5, 24.22.3, 26.14.0; macOS 15.7.9 Intel passed Node 24.19.0. Every completed job passed 233/233 tests with 0 skips, built the 23-file archive, and passed installed CJS/ESM and NodeNext TypeScript consumer checks. macOS 15 Intel Node 22 and 26 jobs were still queued.
 - CodeQL `46709472589` passed on workflow commit `acb75b8c`. Do not describe the two queued macOS combinations as verified. Recheck run `46709472634` at the start of the next package-compatibility session.
+
+
+## Final documentation snapshot verification — 2026-12-01
+
+Commit `33ae4531fbbc516c03875a49c852143ae78d1d7d` updates the canonical compatibility records. CI run `46710480741` passed all six Ubuntu 26.04 / Windows Server 2025 Node 22/24/26 jobs, each with 233/233 tests and zero skips. All three macOS 15 Intel jobs remained queued. CodeQL `46710480555` passed on the documentation commit.
+
+The changed `ChatJS.md` is part of the package archive, so the final documentation snapshot has a new archive hash. Six Ubuntu/Windows artifacts from run `46710480741` have identical inner archive bytes: `ChatJS.tar.gz` SHA-256 `a805dc49f6c99aac65415cbb8098fc3e5b48d622a38744531b7119366d460a59`; decompressed TAR SHA-256 `ddb3b37d089383f024f0da173d01d3e35a9126fdac71c293e17bff419e406401`. The final documentation snapshot has not yet produced a macOS artifact.
