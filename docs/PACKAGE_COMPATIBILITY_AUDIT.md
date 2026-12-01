@@ -1,6 +1,6 @@
 # Package compatibility and reliability audit
 
-**IDENTITY: ChatJS Subagent 3 — Android Feature Coverage Auditor**  
+**IDENTITY: ChatJS Subagent 3 — Package Compatibility and Reliability Engineer**  
 **Date:** 2026-11-28  
 **Repository:** `codexclai/ChatJS`, existing `main` branch  
 **Scope:** public TypeScript consumer compatibility, generic SSE cancellation/framing, and distributable archive integrity. This audit does not implement Android networking or claim ChatGPT-specific streaming.
@@ -21,6 +21,17 @@
 - An arbitrary async iterator can ignore `return()` and its own cancellation mechanism. ChatJS can stop awaiting it and stop issuing reads, but cannot forcibly reclaim resources owned by an uncooperative source. Callers must provide a source that cooperates with iterator cleanup or its own AbortSignal.
 - Source control in this session did not provide an online local checkout. Direct `npm run check`, `npm ci`, and local tarball extraction could not be run here. The new checks are wired into the CI workflow; the current main-head workflow result must be observed before treating them as passing.
 - No authorized ChatGPT service E2E was performed or needed for this package-level audit.
+
+## Concurrent source-module distribution correction — 2026-12-01
+
+While reviewing Subagent 2's newly committed Android conversation event decoder, the existing package-consumer verifier correctly failed because `src/chatgpt/android-conversation-event-decoder.cjs` was present in `src/` but absent from the explicit archive manifest. The new module was already included in `npm run lint`; the defect was specifically distribution completeness.
+
+Fixed the packaging manifest and exact archive fixture to include the decoder. The existing consumer verifier recursively discovers all `.cjs` and `.mjs` source modules and asserts that every discovered module is in the archive manifest, so future source additions fail package verification if omitted. Subagent 2's implementation and tests were not edited.
+
+- Archive manifest commit: `68ee5233e4ec17608ea5f7dca6ab5b2e3c4182b1`.
+- Exact archive fixture commit: `4618cea83829888f53af95a0bdae2fd89033bc4d`.
+- The failure was reproduced by push CI run `46686930493` on Subagent 2's source addition; all 182 unit tests (including the new close regression) passed before package verification failed with `Source module missing from archive: src/chatgpt/android-conversation-event-decoder.cjs`.
+- The fix's new CI and CodeQL results are pending; do not claim archive completeness until the latest-main checks pass.
 
 ## Additional lifecycle reliability finding — 2026-12-01
 
