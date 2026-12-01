@@ -66,8 +66,14 @@ class ChatJSClient extends EventEmitter {
     }
 
     this.#closed = true;
-    this.emit('close');
-    this.removeAllListeners();
+
+    try {
+      this.emit('close');
+    } finally {
+      // A listener may throw. Cleanup must still release every registered
+      // listener while preserving EventEmitter's normal exception behavior.
+      this.removeAllListeners();
+    }
   }
 }
 
