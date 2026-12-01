@@ -98,7 +98,7 @@ test('yields before decoding later windows from one oversized source chunk', asy
   }
 
   const chunk = new ObservedChunk(Buffer.from(
-    'data: first\\n\\n' + 'x'.repeat(32 * 1024),
+    'data: first\n\n' + 'x'.repeat(32 * 1024),
     'utf8'
   ));
   const iterator = parseServerSentEvents(asyncChunks([chunk]));
