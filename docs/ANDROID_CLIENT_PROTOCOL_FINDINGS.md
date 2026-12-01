@@ -2843,3 +2843,8 @@ The static source trace does not provide complete field paths and nested generat
 - Server behavior after user interruption, history reconciliation, and authorized live-session interoperability.
 
 No public exports/types, HTTP transport, authentication, DPoP, guest session, retry policy or network operation was added. The helper is deterministic and side-effect-free apart from its local 16 ms response-render timer. Deterministic coverage is in `tests/android-conversation-event-decoder.test.cjs`; CI verification is recorded in the session/continuity records after the final main-head run.
+
+
+### Resume helper follow-up — 2026-12-01
+
+The private Android event module now also contains pure, no-network helpers for the source-decoded direct-stream continuation contract: `buildAndroidConversationResumeRequest` preserves `baseUrl`, appends `/resume` after trimming trailing path slashes, constructs a new body with `conversation_id`, optional string `model`, current `offset`, and `stream: false`, and preserves request headers while setting `x-conduit-token`. `nextAndroidConversationHandoffCount` enforces the worker's three-handoff ceiling, and `isAndroidConversationCloseAfterText` recognizes only the exact source-observed close-after-text error message when text was already received. These helpers do not close a transport, reconnect, replay a request, or perform any network I/O; the direct worker/session orchestration remains open.
