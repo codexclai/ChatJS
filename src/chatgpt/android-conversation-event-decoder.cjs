@@ -194,7 +194,6 @@ function createAndroidConversationEventDecoder(options = {}) {
   let resumeToken;
   const messageContent = new Map();
   const deltaContext = {};
-  let entityReferencesSnapshot;
 
   function decode(event) {
     if (!isObject(event) || typeof event.data !== 'string') {
@@ -315,13 +314,6 @@ function createAndroidConversationEventDecoder(options = {}) {
         messageContent.set(message.id, content);
       }
 
-      if (Object.prototype.hasOwnProperty.call(message, '$content_references')) {
-        const snapshot = JSON.stringify(message.$content_references);
-        if (snapshot !== entityReferencesSnapshot) {
-          entityReferencesSnapshot = snapshot;
-          update.entityReferences = message.$content_references;
-        }
-      }
       return Object.freeze(update);
     }
 
