@@ -330,6 +330,38 @@ function createAndroidConversationEventDecoder(options = {}) {
   });
 }
 
+
+function buildAndroidConversationResumeRequest(request, continuation) {
+  if (!isObject(request) || !isObject(request.body) || !isObject(request.headers) ||
+      typeof request.baseUrl !== 'string' || typeof request.path !== 'string') {
+    throw new AndroidConversationEventError('A direct stream request with baseUrl, path, body and headers is required.', 'CHATGPT_ANDROID_RESUME_INVALID_REQUEST');
+  }
+  if (!isObject(continuation) || typeof continuation.conversationId !== 'string' ||
+      typeof continuation.token !== 'string' || continuation.token.length === 0 ||
+      !Number.isSafeInteger(continuation.eventOffset) || continuation.eventOffset < 0) {
+    throw new AndroidConversationEventError('A valid stream continuation is required.', 'CHATGPT_ANDROID_RESUME_INVALID_CONTINUATION');
+  }
+  return Object.freeze({
+    baseUrl: request.baseUrl,
+    path: request.path.replace(/\\/+$/, '') + '/resume',
+    body: Object.freeze({
+      conversation_id: continuation.conversationId,
+      ...(typeof request.body.model === 'string' ? { model: request.body.model } : {}),
+      offset: continuation.eventOffset,
+      stream: false
+    }),
+    headers: Object.freeze({
+      ...request.headers,
+      'x-conduit-token': continuation.token
+    })
+  });
+}
+
+function isAndroidConversationCloseAfterText(error, hasReceivedText) {
+  return hasReceivedText === true && error !== null && error !== undefined &&
+    error.message === 'The SSE connection closed after text has already been received';
+}
+
 async function* decodeAndroidConversationStream(source, options = {}) {
   const decoder = createAndroidConversationEventDecoder(options);
   for await (const event of parseServerSentEvents(source, options)) {
@@ -444,6 +476,8 @@ module.exports = Object.freeze({
   AndroidConversationEventError,
   createAndroidConversationEventDecoder,
   decodeAndroidConversationStream,
+  buildAndroidConversationResumeRequest,
+  isAndroidConversationCloseAfterText,
   decodeDeltaPath,
   applyAndroidConversationDelta,
   AndroidConversationResponseProcessor
