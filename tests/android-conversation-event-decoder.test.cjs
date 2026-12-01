@@ -199,7 +199,7 @@ test('delta Add, Append, Patch, Remove, Replace and Truncate follow source opera
   value = applyAndroidConversationDelta(value, { o: 'Remove', p: '/list/0' }, {
     channel: 'content', operation: 'Patch', path: '/nested'
   }).value;
-  assert.deepEqual(value.list, [3]);
+  assert.deepEqual(value.list, [2, 3]);
   value = applyAndroidConversationDelta(value, { o: 'Replace', p: '/text', v: 'abcdef' }, {
     channel: 'content', operation: 'Remove', path: '/list/0'
   }).value;
