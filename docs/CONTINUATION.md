@@ -1373,3 +1373,12 @@ Archive SHA-256: compressed `ChatJS.tar.gz` `d688bd630a0c0203a21d7d922b2c996f5ff
 ## Final snapshot follow-up — 2026-12-01
 
 The final documentation commit is `33ae4531fbbc516c03875a49c852143ae78d1d7d`. CI `46710480741` passed the six Ubuntu/Windows jobs and left macOS 15 Intel Node 22/24/26 queued at last inspection. CodeQL `46710480555` passed. The final archive hash, after the included `ChatJS.md` compatibility paragraph changed, is `a805dc49f6c99aac65415cbb8098fc3e5b48d622a38744531b7119366d460a59` (gzip) and `ddb3b37d089383f024f0da173d01d3e35a9126fdac71c293e17bff419e406401` (decompressed TAR), identical across all six Ubuntu/Windows artifacts. Recheck the queued macOS jobs before claiming final-snapshot macOS coverage.
+
+
+### Subagent 1 — Android guest provider-boundary audit — 2026-12-03
+
+The latest pass compared the guest SessionManager call graph with the full documented Valdi/native HTTP bootstrap. `Lb6.a()` registers module factories from Android Context and constructs `Lbqd1`; `Lbqd1` registers `Luhs` HTTP/HTTPS request-manager handlers and installs the generic router through `NativeBridge.setRuntimeManagerRequestManager`. A separate `ModuleFactoriesProvider` registration surface exists, but the stripped native factory lookup and complete provider ownership remain unresolved. No call edge connects this generic transport registration to `Lgs31.b`, `Lau31`, `Lxzp0`, or a guest composer. See the 2026-12-03 section 2B in `ANDROID_GUEST_SESSION_PROTOCOL_TRACE.md`.
+
+The known `Lau31` collaborators remain local DataStore (`Lvv31`), AuthStorage (`Lcn8`), AuthRepository (`Lsk8`) and Statsig (`Lof70`). The complete constructor/provider graph is not decoded, so an additional dynamically supplied collaborator cannot be ruled out. The two `Lxk8`-related strings remain opaque; their producers/writes and local-versus-remote provenance are unknown. No guest composer prepare/send caller or guest stream selection was recovered. No code or tests were added; the source contract remains incomplete.
+
+Baseline main at the audit start was `9ffd5564158b78df375640757ba42a301fee846c`, with only `main`, no issues/PRs, successful CI `46711389778` (nine matrix jobs) and successful CodeQL `46776653172`. These results predate the documentation commit. No new APK extraction, app execution, login, integrity exchange or network request was performed. Next: decode the complete `Lau31` constructor/provider factory and dynamic callsites, then independently trace identity producers and the guest composer client.

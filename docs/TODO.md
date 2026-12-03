@@ -1128,3 +1128,15 @@ Never create branches or worktrees. Keep all repository work on main.
 
 
 - [ ] Recheck macOS 15 Intel Node 22.x, 24.x and 26.x jobs on final documentation snapshot CI run 46710480741; all three were queued at the latest inspection. The prior Node 24.19.0 pass was on the immediately preceding package snapshot.
+
+
+### Android guest provider-boundary audit — 2026-12-03 — Subagent 1
+
+- [x] Compare the recovered guest SessionManager call graph with the detailed Valdi/native request-manager bootstrap: `Lb6` / `Lbqd1` / `Luhs` and `NativeBridge.setRuntimeManagerRequestManager` are generic runtime infrastructure, with no demonstrated guest-service binding or call edge.
+- [x] Reconfirm the current known `Lau31` collaborators and keep the AuthSession DPoP refresh path separate from anonymous-session startup.
+- [ ] Recover the complete `Lau31` constructor fields/parameters, generated DI/provider factory, all constructor callsites and any dynamically supplied guest collaborator; follow a candidate to its first request builder and transport call.
+- [ ] Trace both opaque strings used by `Lxzp0` through their actual producers and writes; do not infer UUID/token/cookie/device/server identity semantics from their use in a local path.
+- [ ] Find the guest-specific composer ViewModel/client injection and prepare/send callsites; recover its own request/response schemas, attachment rules and stream-worker selection.
+- [ ] Recover remote expiry/replacement/rotation/retry and server/local retirement ordering, plus region/feature/entitlement/host prerequisites.
+- [ ] Add a guest helper/schema only if the above source path yields a deterministic, complete, private contract; otherwise preserve the documented blocker.
+

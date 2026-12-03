@@ -260,3 +260,40 @@ ChatJS must not create an anonymous identity itself, spoof a package name, borro
 The existing ChatJS runtime remains without a real ChatGPT guest session or conversation connection. Continue method-level source tracing at the injected guest service/provider boundary and composer guest caller. Keep authenticated account LoginAuth schemas, Subagent 4 transport work, Temporary Chat, and this guest protocol investigation separate.
 
 ---
+
+
+## 2B. Runtime/provider registration boundary audit — 2026-12-03
+
+This follow-up compared the guest call graph with the detailed Valdi/native HTTP bootstrap trace. It narrows the infrastructure boundary but does not recover a guest service implementation.
+
+### Generic runtime injection is not a guest-service binding
+
+The Android transport trace establishes this generic bootstrap sequence:
+
+1. `Lb6.a()` obtains the Android application Context and calls `ModuleFactoryRegistry.registerModuleFactoriesFromContext(Context)`.
+2. `Lb6.a()` constructs the Valdi runtime owner `Lbqd1`.
+3. `Lbqd1` constructs a `Luhs` HTTPRequestManager router and registers HTTP/HTTPS scheme handlers through `Lshs` entries.
+4. `Lbqd1` passes that router to native `NativeBridge.setRuntimeManagerRequestManager(long,Object)` for the runtime handle.
+5. A separate `ModuleFactoriesProvider.createModuleFactories(Object)` / CppProxy registration surface exists, but its native factory lookup and complete provider ownership are not resolved. The stripped native `HTTPRequestManagerModuleFactory` implementation remains opaque.
+
+These methods establish that the Valdi runtime can receive a generic request manager and module factories. They do **not** identify a guest-session provider, bind a service into `Lau31`, or show a guest request flowing through `Luhs`, `NativeHTTPClient`, or `NativeStreamingHTTPClient`. No call edge from `Lgs31.b`, `Lau31.G/E/u`, or `Lxzp0` to the generic manager registration has been demonstrated. The ordinary HTTP transport trace is therefore infrastructure evidence only.
+
+### SessionManager provider remains unresolved
+
+The recovered `Lau31` collaborators remain `Lvv31` (session DataStore), `Lcn8` (AuthStorage), `Lsk8` (AuthRepository), and `Lof70` (Statsig/experimentation). The credential-backed `Lau31.n` / `Ldt31` / `Ld7x` branch reached from `Lks31.c` is account AuthSession/DPoP refresh, not proven anonymous-session creation. The complete constructor/provider binding and all dynamically supplied collaborators/callbacks are not yet resolved, so the current evidence does not prove that no additional guest dependency exists.
+
+The exact missing edge is the concrete object or generated/native provider closure that supplies any guest network collaborator to the SessionManager or guest coordinator, followed by its first method that constructs a request and invokes a transport. The generic Valdi runtime setter is not that edge. To close this question, obtain the full `Lau31` constructor field/parameter mapping, its generated DI/provider factory and all constructor callsites, then follow any candidate collaborator to a request builder and transport call. If the full graph contains no such dependency, document that complete negative call-graph result rather than inferring a remote create operation.
+
+### Opaque identity values remain unclassified
+
+`Lxzp0` still only proves local path composition beneath `sessions/guest-`: two opaque strings are combined with a hyphen using the observed `Lks31` state and `Lxk8` value record. The DEX findings do not show the producers or writes for either string, whether they are generated locally or received remotely, or any mapping to a response serializer. Their format, entropy, persistence and rotation are unknown. No UUID, token, cookie, device identifier or server-issued identity label is justified.
+
+### Guest composer and stream selection remain separate unknowns
+
+No guest-specific ViewModel/client injection or guest prepare/send callsite has been connected to a request builder. The 111-module no-`/backend-anon` scan is still a bounded negative result, not proof that DEX/native/dynamic injection cannot host a guest client. The `/backend-anon/f/conversation*` constants remain attributed to `LocationCookieInitializer`; the authenticated `ChatGPTDirectResponseClient` remains account-scoped. Neither supplies guest DTOs or route selection. There is still no evidence that guest streaming selects the authenticated SSE worker, nor evidence of a distinct guest stream protocol.
+
+### Prerequisites, replacement ordering and implementation gate
+
+Region/rollout/feature gates, entitlement restrictions, host integrity requirements, server expiry, retry/rotation, server retirement, and server/local replacement ordering remain unknown. The local `pendingReplacement` metadata field and retired-ID set do not reveal the wire protocol or transaction ordering. No pure helper or schema is source-complete, so no runtime code or tests were added.
+
+**Confidence:** high that the traced SessionManager operations and the Valdi request-manager bootstrap are separate proven paths; high for the known local collaborators and the candidate exclusions; unknown for an additional dynamically injected guest service, opaque-value provenance, remote replacement, guest composer DTOs, and guest streaming selection. This is a static-evidence reconciliation only: no new APK extraction, Android execution, login, Play Integrity exchange, or network request was performed.
