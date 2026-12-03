@@ -1107,14 +1107,14 @@ Never create branches or worktrees. Keep all repository work on main.
 ## Subagent 4 — ordinary Android HTTP adapter — 2026-12-01
 
 - [x] Implement a private ordinary-request Node.js adapter using built-in HTTP/HTTPS with byte request/response handling, no redirects, first-value response headers, normal HTTP error responses, separate sanitized transport failures, AbortSignal cleanup and source-guided 30-second connect/read timeout defaults. Dedicated local-server tests added.
-- [ ] Run and inspect CI/npm check and CodeQL for the adapter commit; confirm the exact test count and archive result before marking verification complete.
+- [x] Run and inspect CI/npm check and CodeQL for the adapter commit; final shared-main CI runs 46711389778 and 47043323206 passed all nine Ubuntu/Windows/macOS × Node 22/24/26 jobs; inspected run 47043323206 confirms 233/233 tests, archive/manifest, installed CJS/ESM and NodeNext TypeScript checks; CodeQL 47043323200 passed.
 - [ ] Review the private adapter integration boundary only after legitimate auth/DPoP/integrity prerequisites are independently verified. Do not collapse NativeStreamingHTTPClient or HTTPRequestManager.performStreamingRequest into this adapter.
 
 
 ### Subagent 4 package archive alignment — 2026-12-01
 
 - [x] Add the private transport module to the syntax-check command and distribution archive allowlist, and add its path to the archive manifest regression test. Subagent 3 committed the minimal package changes in e1044d325fa3b595463b9505bb1dd9ca84c11f76 after the first archive verification identified the source-module completeness invariant.
-- [ ] Verify npm run check, archive contents and CI/CodeQL on the final combined main head.
+- [x] Verify npm run check, archive contents and CI/CodeQL on the final combined main snapshot: CI 47043323206 passed 9/9 jobs and CodeQL 47043323200 passed; current main 714c58a is a subsequent docs/project-state-only [skip ci] commit.
 
 
 ## Subagent 3 — cross-platform package reliability — 2026-12-01
@@ -1123,11 +1123,11 @@ Never create branches or worktrees. Keep all repository work on main.
 - [x] Include Subagent 4's private ordinary HTTP source in the archive manifest, archive fixture, and syntax-check inventory; keep its public export surface unchanged.
 - [x] Normalize the gzip OS header byte and assert the normalized marker so the package archive is byte-identical across inspected Ubuntu, Windows, and macOS artifacts.
 - [x] Verify the complete 233-test package check on Ubuntu 26.04 and Windows Server 2025 for Node 22.x, 24.x and 26.x; verify macOS 15 Intel on Node 24.19.0.
-- [ ] Recheck macOS 15 Intel Node 22.x and 26.x jobs in CI run 46709472634; both were queued at the latest inspection and must not be marked complete until they pass.
+- [x] Rechecked macOS 15 Intel Node 22.x and 26.x; all nine jobs in later CI run 46711389778 completed successfully.
 - [x] Keep matrix failures independent with `fail-fast: false`; use OS+Node-specific artifact names and avoid canceling in-flight matrices on concurrent main pushes.
 
 
-- [ ] Recheck macOS 15 Intel Node 22.x, 24.x and 26.x jobs on final documentation snapshot CI run 46710480741; all three were queued at the latest inspection. The prior Node 24.19.0 pass was on the immediately preceding package snapshot.
+- [x] Rechecked macOS 15 Intel Node 22.x, 24.x and 26.x on CI run 46710480741; all three completed successfully. Later CI 47043323206 also passed the complete nine-job matrix.
 
 
 ### Android guest provider-boundary audit — 2026-12-03 — Subagent 1
@@ -1140,3 +1140,11 @@ Never create branches or worktrees. Keep all repository work on main.
 - [ ] Recover remote expiry/replacement/rotation/retry and server/local retirement ordering, plus region/feature/entitlement/host prerequisites.
 - [ ] Add a guest helper/schema only if the above source path yields a deterministic, complete, private contract; otherwise preserve the documented blocker.
 
+
+### Round-4 integration follow-up — 2026-12-03
+
+- [x] Integrate Subagent 4's private ordinary HTTP transport into the source/package record; keep it private, unexported and unwired pending auth/session integration prerequisites.
+- [x] Close the initially queued cross-platform jobs: CI 46711389778 and 47043323206 each completed all nine Ubuntu 26.04 / Windows Server 2025 / macOS 15 Intel × Node.js 22/24/26 jobs; 47043323206's inspected Ubuntu Node 22 job passed 233/233 tests, archive/manifest and installed CJS/ESM plus NodeNext TypeScript checks.
+- [x] Confirm CodeQL 47043323200 passed on documentation commit 18459ff57bf6272bdbfb5da1b34bbe7de98da22e.
+- [ ] Independently audit the private HTTP adapter's request validation, abort/timeout races, header normalization and resource lifecycle against source evidence; add only reproduced local-server regressions.
+- [ ] Do not wire ordinary HTTP into authentication, guest sessions or conversations until their actual credential, signer, integrity and request/response contracts are source-backed.
