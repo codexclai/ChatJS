@@ -345,7 +345,7 @@
     "Android logged-out guest session local state is source-traced, but the server-side guest create/refresh request, legitimate guest identity provenance, composer prepare/send request and guest stream protocol remain unknown. /backend-anon/f/conversation* constants belong to LocationCookieInitializer, and authenticated ChatGPTDirectResponseClient Bearer/account-ID behavior is not guest evidence. Do not invent guest IDs, cookies, tokens, routes or DTOs.",
     "The private ordinary HTTP adapter uses Node built-in networking and is not platform-equivalent to Android HttpURLConnection: DNS/TLS/trust stores/agents/proxies/socket lifecycle and timeout edges differ. It is deliberately unwired and included only in the internal archive to satisfy package completeness; it is not a public API."
   ],
-  "lastVerifiedCommit": "9ffd5564158b78df375640757ba42a301fee846c",
-  "lastVerifiedCI": "46711389778 (passed 9/9 Ubuntu/Windows/macOS × Node 22/24/26 jobs on baseline main)",
-  "lastVerifiedCodeQL": "46776653172 (passed on baseline main)"
+  "lastVerifiedCommit": "18459ff57bf6272bdbfb5da1b34bbe7de98da22e",
+  "lastVerifiedCI": "47043323206 (passed 9/9 Ubuntu 26.04 / Windows Server 2025 / macOS 15 Intel × Node 22/24/26 jobs; 233/233 tests, 23-file archive, installed CJS/ESM and NodeNext TypeScript verification)",
+  "lastVerifiedCodeQL": "47043323200 (passed on documentation commit 18459ff57bf6272bdbfb5da1b34bbe7de98da22e)"
 }
