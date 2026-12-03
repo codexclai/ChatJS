@@ -1114,7 +1114,7 @@ Never create branches or worktrees. Keep all repository work on main.
 ### Subagent 4 package archive alignment — 2026-12-01
 
 - [x] Add the private transport module to the syntax-check command and distribution archive allowlist, and add its path to the archive manifest regression test. Subagent 3 committed the minimal package changes in e1044d325fa3b595463b9505bb1dd9ca84c11f76 after the first archive verification identified the source-module completeness invariant.
-- [x] Verify npm run check, archive contents and CI/CodeQL on the final combined main snapshot: CI 47043323206 passed 9/9 jobs and CodeQL 47043323200 passed; current main 714c58a is a subsequent docs/project-state-only [skip ci] commit.
+- [x] Verify npm run check, archive contents and CI/CodeQL on the final combined main snapshot: CI 47043323206 passed 9/9 jobs and CodeQL 47043323200 passed; the verification snapshot is 18459ff57bf6272bdbfb5da1b34bbe7de98da22e; subsequent coordinator commits are documentation-only.
 
 
 ## Subagent 3 — cross-platform package reliability — 2026-12-01
